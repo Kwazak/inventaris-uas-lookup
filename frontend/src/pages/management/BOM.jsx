@@ -7,7 +7,6 @@ import {
   Modal, 
   Form, 
   Select, 
-  InputNumber, 
   message,
   Popconfirm,
   Card,
@@ -17,20 +16,16 @@ import {
   Tag
 } from 'antd';
 import { 
-  PlusOutlined, 
-  EditOutlined, 
-  DeleteOutlined, 
-  SearchOutlined,
-  ExclamationCircleOutlined,
-  DownloadOutlined
-} from '@ant-design/icons';
-import { bomService } from '../../api/bom';
-import { productService } from '../../api/product';
-import { materialService } from '../../api/material';
-import { formatCurrency, formatDate } from '../../utils/helpers';
-import { validationRules } from '../../utils/validators';
-import FilterPanel from '../../components/ui/FilterPanel';
+  Add as PlusOutlined, 
+  Edit as EditOutlined, 
+  Delete as DeleteOutlined, 
+  Search as SearchOutlined,
+  Error as ExclamationCircleOutlined
+} from '@mui/icons-material';
+import { bomService, productService, materialService } from '../../services';
+import { FilterPanel, ActionTooltip } from '../../components/ui';
 import BOMForm from '../../components/forms/BOMForm';
+import ExportButton from '../../components/common/ExportButton';
 
 const { Search } = Input;
 const { Option } = Select;
@@ -40,6 +35,7 @@ const BOM = () => {
   const [products, setProducts] = useState([]);
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [refreshTrigger, setRefreshTrigger] = useState(0); // Add refresh trigger
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 10,
@@ -49,6 +45,7 @@ const BOM = () => {
   const [searchText, setSearchText] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
   const [editingBOM, setEditingBOM] = useState(null);
+  const [allBOMItems, setAllBOMItems] = useState([]); // For grouped view
   const [form] = Form.useForm();
   const [stats, setStats] = useState({
     total: 0,
@@ -57,19 +54,12 @@ const BOM = () => {
   });
   const [viewMode, setViewMode] = useState('grouped'); // 'grouped' or 'flat'
   
-  useEffect(() => {
-    fetchBOMItems();
-    fetchProducts();
-    fetchMaterials();
-    fetchStats();
-  }, [pagination.current, pagination.pageSize, filters, searchText]);
-  
-  const fetchBOMItems = async () => {
+  const fetchBOMItems = async (overrideParams = {}) => {
     try {
       setLoading(true);
       const params = {
-        page: pagination.current,
-        limit: pagination.pageSize,
+        page: overrideParams.page !== undefined ? overrideParams.page : pagination.current,
+        limit: overrideParams.limit !== undefined ? overrideParams.limit : pagination.pageSize,
         ...filters
       };
       
@@ -77,25 +67,51 @@ const BOM = () => {
         params.search = searchText;
       }
       
+      console.log('Fetching BOMs with params:', params);
       const response = await bomService.getBOMs(params);
+      console.log('BOM Response:', response);
       
-      setBOMItems(response.data);
+      setBOMItems(response.data || []);
       setPagination(prev => ({
         ...prev,
-        total: response.meta.totalItems
+        current: params.page,
+        total: response.meta?.totalItems || response.meta?.total || 0
       }));
     } catch (error) {
+      console.error('Error fetching BOMs:', error);
       message.error('Gagal memuat data BOM');
     } finally {
       setLoading(false);
     }
   };
   
+  const fetchAllBOMItems = async () => {
+    try {
+      // Fetch all BOM items for grouped view (no pagination)
+      const response = await bomService.getBOMs({ limit: 10000 });
+      setAllBOMItems(response.data || []);
+    } catch (error) {
+      console.error('Error fetching all BOMs:', error);
+    }
+  };
+  
+  useEffect(() => {
+    fetchBOMItems();
+    fetchAllBOMItems();
+    fetchProducts();
+    fetchMaterials();
+    fetchStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pagination.current, pagination.pageSize, filters, searchText, refreshTrigger]);
+  
   // Transform flat BOM data to grouped by product
   const getGroupedBOMData = () => {
     const grouped = {};
     
-    BOMItems.forEach(bom => {
+    // Use allBOMItems for grouped view to show all products
+    const sourceData = viewMode === 'grouped' ? allBOMItems : BOMItems;
+    
+    sourceData.forEach(bom => {
       const productId = bom.product_id;
       if (!grouped[productId]) {
         grouped[productId] = {
@@ -145,7 +161,7 @@ const BOM = () => {
       const uniqueMaterials = new Set(data.map(item => item.material_id)).size;
       
       setStats({
-        total: data.length,
+        total: data.length, // Total BOM entries (product-material combinations)
         products: uniqueProducts,
         materials: uniqueMaterials
       });
@@ -186,12 +202,54 @@ const BOM = () => {
   
   const handleDelete = async (id) => {
     try {
-      await bomService.deleteBOM(id);
+      const response = await bomService.deleteBOM(id);
+      console.log('Delete BOM response:', response);
       message.success('BOM berhasil dihapus');
+      // Always refresh data after delete, regardless of response structure
+      await fetchBOMItems();
+      await fetchStats();
+    } catch (error) {
+      console.error('Delete BOM error:', error);
+      message.error('Gagal menghapus BOM');
+    }
+  };
+  
+  const handleDeleteAll = async () => {
+    try {
+      // Get all BOM IDs
+      const allBOMs = await bomService.getBOMs({ limit: 10000 });
+      const bomIds = (allBOMs.data || []).map(item => item.id);
+      
+      if (bomIds.length === 0) {
+        message.info('Tidak ada BOM untuk dihapus');
+        return;
+      }
+      
+      // Delete all BOMs one by one
+      let deletedCount = 0;
+      let failedCount = 0;
+      
+      for (const id of bomIds) {
+        try {
+          await bomService.deleteBOM(id);
+          deletedCount++;
+        } catch (error) {
+          failedCount++;
+        }
+      }
+      
+      // Show result message
+      if (failedCount === 0) {
+        message.success(`Semua ${deletedCount} BOM berhasil dihapus`);
+      } else {
+        message.warning(`${deletedCount} BOM dihapus, ${failedCount} gagal`);
+      }
+      
       fetchBOMItems();
+      fetchAllBOMItems();
       fetchStats();
     } catch (error) {
-      message.error('Gagal menghapus BOM');
+      message.error('Gagal menghapus semua BOM');
     }
   };
   
@@ -231,8 +289,12 @@ const BOM = () => {
       
       setModalVisible(false);
       form.resetFields();
-      fetchBOMItems();
-      fetchStats();
+      setEditingBOM(null);
+      
+      // Force refresh by updating trigger
+      setRefreshTrigger(prev => prev + 1);
+      setPagination(prev => ({ ...prev, current: 1 }));
+      await fetchStats();
     } catch (error) {
       // Handle complete failure
       const errorMsg = error.response?.data?.message || 
@@ -258,6 +320,10 @@ const BOM = () => {
       } else {
         message.error(errorMsg);
       }
+      
+      // Refresh list even on error to show current state
+      setRefreshTrigger(prev => prev + 1);
+      await fetchStats();
     }
   };
   
@@ -307,12 +373,14 @@ const BOM = () => {
         key: 'action',
         render: (_, record) => (
           <Space size="middle">
-            <Button 
-              type="primary" 
-              icon={<EditOutlined />} 
-              size="small"
-              onClick={() => handleEdit(record)}
-            />
+            <ActionTooltip title="Edit">
+              <Button 
+                type="primary" 
+                icon={<EditOutlined />} 
+                size="small"
+                onClick={() => handleEdit(record)}
+              />
+            </ActionTooltip>
             <Popconfirm
               title="Apakah Anda yakin ingin menghapus BOM ini?"
               onConfirm={() => handleDelete(record.id)}
@@ -344,7 +412,7 @@ const BOM = () => {
       <Row gutter={16} style={{ marginBottom: 16 }}>
         <Col span={8}>
           <Card>
-            <Statistic title="Total BOM" value={stats.total} />
+            <Statistic title="Total Item BOM" value={stats.total} />
           </Card>
         </Col>
         <Col span={8}>
@@ -385,6 +453,29 @@ const BOM = () => {
             </Button.Group>
           </Space>
           <Space>
+            <ExportButton
+              data={BOMItems.map(item => ({
+                product_code: item.product?.code || '-',
+                product_name: item.product?.name || '-',
+                material_code: item.material?.code || '-',
+                material_name: item.material?.name || '-',
+                quantity: item.quantity,
+                unit: item.unit,
+                notes: item.notes || '-'
+              }))}
+              filename="bom_list"
+              title="Bill of Materials (BOM)"
+              columns={[
+                { key: 'product_code', header: 'Product Code' },
+                { key: 'product_name', header: 'Product Name' },
+                { key: 'material_code', header: 'Material Code' },
+                { key: 'material_name', header: 'Material Name' },
+                { key: 'quantity', header: 'Quantity' },
+                { key: 'unit', header: 'Unit' },
+                { key: 'notes', header: 'Notes' }
+              ]}
+              disabled={loading || BOMItems.length === 0}
+            />
             <Button 
               type="primary" 
               icon={<PlusOutlined />} 
@@ -392,6 +483,22 @@ const BOM = () => {
             >
               Tambah BOM
             </Button>
+            <Popconfirm
+              title="Hapus Semua BOM?"
+              description="Apakah Anda yakin ingin menghapus semua data BOM? Tindakan ini tidak dapat dibatalkan."
+              onConfirm={handleDeleteAll}
+              okText="Ya, Hapus Semua"
+              cancelText="Batal"
+              icon={<ExclamationCircleOutlined />}
+              okButtonProps={{ danger: true }}
+            >
+              <Button 
+                danger
+                icon={<DeleteOutlined />}
+              >
+                Hapus Semua
+              </Button>
+            </Popconfirm>
           </Space>
         </div>
         
@@ -468,19 +575,21 @@ const BOM = () => {
                     key: 'action',
                     render: (_, mat) => (
                       <Space size="middle">
-                        <Button 
-                          type="primary" 
-                          icon={<EditOutlined />} 
-                          size="small"
-                          onClick={() => handleEdit({
-                            id: mat.id,
-                            product_id: record.product_id,
-                            product: record.product,
-                            material_id: mat.material_id,
-                            material: mat.material,
-                            quantity: mat.quantity
-                          })}
-                        />
+                        <ActionTooltip title="Edit">
+                          <Button 
+                            type="primary" 
+                            icon={<EditOutlined />} 
+                            size="small"
+                            onClick={() => handleEdit({
+                              id: mat.id,
+                              product_id: record.product_id,
+                              product: record.product,
+                              material_id: mat.material_id,
+                              material: mat.material,
+                              quantity: mat.quantity
+                            })}
+                          />
+                        </ActionTooltip>
                         <Popconfirm
                           title="Apakah Anda yakin ingin menghapus material ini?"
                           onConfirm={() => handleDelete(mat.id)}

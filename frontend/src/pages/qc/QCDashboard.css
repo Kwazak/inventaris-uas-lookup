@@ -1,0 +1,99 @@
+.qc-dashboard {
+  padding: 24px;
+  min-height: calc(100vh - 64px);
+}
+
+.qc-dashboard .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.qc-dashboard .page-header h2 {
+  margin: 0;
+  color: #1890ff;
+}
+
+.qc-dashboard .chart-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.qc-dashboard .chart-card .ant-card-head {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 8px 8px 0 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.qc-dashboard .chart-card .ant-card-head-title {
+  color: white;
+  font-weight: 600;
+}
+
+.qc-dashboard .chart-card .ant-card-body {
+  background: transparent;
+}
+
+.qc-dashboard .custom-tooltip {
+  background-color: rgba(0, 0, 0, 0.9);
+  padding: 10px;
+  border: 1px solid rgba(102, 126, 234, 0.5);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.qc-dashboard .custom-tooltip .label {
+  font-weight: bold;
+  margin-bottom: 5px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.qc-dashboard .custom-tooltip p {
+  color: rgba(255, 255, 255, 0.8);
+  margin: 2px 0;
+}
+
+.qc-dashboard .ant-statistic-title {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6) !important;
+  margin-bottom: 8px;
+}
+
+.qc-dashboard .ant-statistic-content {
+  font-size: 24px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.qc-dashboard .ant-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.qc-dashboard .ant-card:hover {
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  transform: translateY(-2px);
+  border-color: rgba(102, 126, 234, 0.5);
+}
+
+@media (max-width: 768px) {
+  .qc-dashboard .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .qc-dashboard .ant-statistic-content {
+    font-size: 20px;
+  }
+}

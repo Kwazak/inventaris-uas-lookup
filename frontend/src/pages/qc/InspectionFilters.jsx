@@ -1,10 +1,10 @@
 import React from 'react';
 import { Button, Card, Col, Input, Row, Select, Space } from 'antd';
 import {
-  SearchOutlined,
-  ReloadOutlined,
-  FilterOutlined
-} from '@ant-design/icons';
+  Search as SearchOutlined,
+  Refresh as ReloadOutlined,
+  FilterAlt as FilterOutlined
+} from '@mui/icons-material';
 
 const { Search } = Input;
 const { Option } = Select;
@@ -14,7 +14,7 @@ const { Option } = Select;
  * 
  * Provides search, filtering, and refresh controls for QC inspections list:
  * - Text search (inspection number, batch, etc.)
- * - Status filter (pending/passed/failed/partial)
+ * - Status filter (pending/completed)
  * - Approval status filter
  * - Item type filter (material/product)
  * - Refresh and Reset buttons
@@ -63,9 +63,7 @@ const InspectionFilters = ({
             value={filters.status}
           >
             <Option value="pending">Pending</Option>
-            <Option value="passed">Passed</Option>
-            <Option value="failed">Failed</Option>
-            <Option value="partial">Partial</Option>
+            <Option value="completed">Completed</Option>
           </Select>
         </Col>
 
@@ -97,6 +95,22 @@ const InspectionFilters = ({
             <Option value="product">Product</Option>
           </Select>
         </Col>
+
+        {/* Product Type Filter - hanya tampil jika item_type adalah product */}
+        {filters.item_type === 'product' && (
+          <Col xs={24} sm={12} md={4}>
+            <Select
+              style={{ width: '100%' }}
+              placeholder="Tipe Produk"
+              allowClear
+              onChange={(value) => onFilterChange('product_type', value)}
+              value={filters.product_type}
+            >
+              <Option value="finished">Finished Goods</Option>
+              <Option value="semi_finished">Semi-Finished</Option>
+            </Select>
+          </Col>
+        )}
 
         {/* Action Buttons */}
         <Col xs={24} sm={24} md={4}>

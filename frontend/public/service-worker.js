@@ -1,10 +1,14 @@
 /**
- * 📱 SERVICE WORKER - Mobile PWA Support
+ * 📱 SERVICE WORKER - Enhanced with Factory Support
  * ===========================================
- * Offline caching, background sync, push notifications
+ * Offline caching per factory, background sync, push notifications
+ * Factory-aware cache management for dual-backend architecture
  */
 
-const CACHE_NAME = 'factory-inventory-v1';
+const CACHE_VERSION = 'v2';
+const CACHE_NAME = `factory-inventory-${CACHE_VERSION}`;
+const FACTORY1_CACHE = `factory1-api-${CACHE_VERSION}`;
+const FACTORY2_CACHE = `factory2-api-${CACHE_VERSION}`;
 const OFFLINE_URL = '/offline.html';
 
 // Assets to precache
@@ -12,12 +16,36 @@ const PRECACHE_URLS = [
   '/',
   '/offline.html',
   '/index.html',
-  '/static/css/main.css',
-  '/static/js/main.js',
-  '/manifest.json',
-  '/logo192.png',
-  '/logo512.png'
+  '/manifest.json'
 ];
+
+// Factory API base URLs
+const FACTORY1_API = 'http://localhost:5001/api';
+const FACTORY2_API = 'http://localhost:5002/api';
+
+// Helper: Determine which factory cache to use
+function getFactoryCacheName(url) {
+  if (url.includes(':5001') || url.includes('factory1')) {
+    return FACTORY1_CACHE;
+  } else if (url.includes(':5002') || url.includes('factory2')) {
+    return FACTORY2_CACHE;
+  }
+  return CACHE_NAME;
+}
+
+// Helper: Check if request is cacheable
+function isCacheableRequest(request) {
+  const url = new URL(request.url);
+  
+  // Don't cache auth endpoints
+  if (url.pathname.includes('/auth/')) return false;
+  
+  // Don't cache POST/PUT/DELETE requests
+  if (request.method !== 'GET') return false;
+  
+  // Cache GET API requests
+  return url.pathname.startsWith('/api/');
+}
 
 // Install event - precache essential assets
 self.addEventListener('install', (event) => {
@@ -38,11 +66,13 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   console.log('[SW] Activate event');
   
+  const currentCaches = [CACHE_NAME, FACTORY1_CACHE, FACTORY2_CACHE];
+  
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
+          if (!currentCaches.includes(cacheName)) {
             console.log('[SW] Deleting old cache:', cacheName);
             return caches.delete(cacheName);
           }
@@ -55,19 +85,23 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch event - serve from cache, fallback to network
+// Fetch event - Enhanced with factory-aware caching
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   
-  // Skip cross-origin requests
-  if (url.origin !== location.origin) {
+  // Skip cross-origin requests (except our API servers)
+  const isFactory1 = url.origin.includes('5001');
+  const isFactory2 = url.origin.includes('5002');
+  const isOurApi = isFactory1 || isFactory2;
+  
+  if (url.origin !== location.origin && !isOurApi) {
     return;
   }
   
-  // API requests - Network First strategy
+  // API requests - Enhanced factory-aware caching
   if (url.pathname.startsWith('/api/')) {
-    event.respondWith(networkFirst(request));
+    event.respondWith(factoryAwareNetworkFirst(request));
     return;
   }
   
@@ -91,10 +125,32 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('sync', (event) => {
   console.log('[SW] Sync event:', event.tag);
   
-  if (event.tag === 'sync-forms') {
-    event.waitUntil(syncForms());
+  if (event.tag === 'sync-offline-requests') {
+    event.waitUntil(syncOfflineRequests());
   }
 });
+
+/**
+ * Sync queued offline requests
+ */
+async function syncOfflineRequests() {
+  console.log('[SW] Syncing offline requests...');
+  
+  try {
+    // Notify all clients to trigger sync
+    const clients = await self.clients.matchAll();
+    clients.forEach(client => {
+      client.postMessage({
+        type: 'SYNC_OFFLINE_REQUESTS'
+      });
+    });
+    
+    return Promise.resolve();
+  } catch (error) {
+    console.error('[SW] Sync failed:', error);
+    return Promise.reject(error);
+  }
+}
 
 // Push Notifications
 self.addEventListener('push', (event) => {
@@ -191,6 +247,56 @@ async function networkFirst(request) {
 }
 
 /**
+ * Enhanced: Factory-Aware Network First
+ * Uses separate caches for Factory 1 and Factory 2 API requests
+ * Provides offline fallback with cached data per factory
+ */
+async function factoryAwareNetworkFirst(request) {
+  const url = new URL(request.url);
+  const cacheName = getFactoryCacheName(url.href);
+  
+  console.log('[SW] Factory-aware fetch:', url.pathname, '| Cache:', cacheName);
+  
+  try {
+    const response = await fetch(request);
+    
+    // Cache successful GET requests
+    if (response.ok && isCacheableRequest(request)) {
+      const cache = await caches.open(cacheName);
+      console.log('[SW] Caching API response:', url.pathname);
+      cache.put(request, response.clone());
+    }
+    
+    return response;
+  } catch (error) {
+    console.log('[SW] Network failed for factory API, trying cache:', url.pathname);
+    
+    // Try factory-specific cache
+    const cache = await caches.open(cacheName);
+    const cached = await cache.match(request);
+    
+    if (cached) {
+      console.log('[SW] Serving from factory cache:', url.pathname);
+      
+      // Add header to indicate offline mode
+      const headers = new Headers(cached.headers);
+      headers.set('X-Offline-Response', 'true');
+      headers.set('X-Factory-Cache', cacheName);
+      
+      return new Response(cached.body, {
+        status: cached.status,
+        statusText: cached.statusText,
+        headers: headers
+      });
+    }
+    
+    // No cache available, throw error
+    console.error('[SW] No cache available for:', url.pathname);
+    throw error;
+  }
+}
+
+/**
  * Network First with Offline Fallback
  * Best for: HTML pages
  */
@@ -256,52 +362,4 @@ function isStaticAsset(request) {
   return staticExtensions.some(ext => url.pathname.endsWith(ext));
 }
 
-/**
- * Sync queued forms when online
- */
-async function syncForms() {
-  console.log('[SW] Syncing forms...');
-  
-  // Get queued forms from IndexedDB
-  const db = await openDB();
-  const forms = await db.getAll('pending-forms');
-  
-  for (const form of forms) {
-    try {
-      const response = await fetch(form.url, {
-        method: form.method,
-        headers: form.headers,
-        body: form.body
-      });
-      
-      if (response.ok) {
-        await db.delete('pending-forms', form.id);
-        console.log('[SW] Form synced successfully:', form.id);
-      }
-    } catch (error) {
-      console.error('[SW] Form sync failed:', error);
-    }
-  }
-}
-
-/**
- * Open IndexedDB
- */
-function openDB() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('factory-inventory-db', 1);
-    
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
-    
-    request.onupgradeneeded = (event) => {
-      const db = event.target.result;
-      
-      if (!db.objectStoreNames.contains('pending-forms')) {
-        db.createObjectStore('pending-forms', { keyPath: 'id', autoIncrement: true });
-      }
-    };
-  });
-}
-
-console.log('[SW] Service Worker loaded');
+console.log('[SW] Service Worker loaded with factory-aware offline support');

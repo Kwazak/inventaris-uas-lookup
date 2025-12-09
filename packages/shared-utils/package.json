@@ -1,0 +1,8 @@
+{
+  "name": "@pros/shared-utils",
+  "version": "1.0.0",
+  "description": "Shared utility functions for all factory backends",
+  "main": "index.js",
+  "private": true,
+  "dependencies": {}
+}

@@ -1,0 +1,103 @@
+/* Sidebar animation */
+.hover-sidebar {
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow-y: auto !important;
+  overflow-x: visible !important;
+  z-index: 1000 !important;
+  position: fixed !important;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  height: 100vh !important;
+}
+
+/* Scrollbar styling for sidebar */
+.hover-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.hover-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.hover-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+}
+
+.hover-sidebar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.hover-sidebar.ant-layout-sider-collapsed {
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 64px !important;
+}
+
+.hover-sidebar:not(.ant-layout-sider-collapsed) {
+  width: 220px !important;
+  min-width: 220px !important;
+  max-width: 220px !important;
+}
+
+/* Menu item animation */
+.hover-sidebar .ant-menu-item,
+.hover-sidebar .ant-menu-submenu {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hover-sidebar.ant-layout-sider-collapsed .ant-menu-item-icon,
+.hover-sidebar.ant-layout-sider-collapsed .ant-menu-submenu-title .anticon {
+  transition: margin 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Smooth text fade */
+.hover-sidebar.ant-layout-sider-collapsed .ant-menu-title-content,
+.hover-sidebar.ant-layout-sider-collapsed .ant-menu-submenu-arrow {
+  opacity: 0;
+  width: 0;
+  transition: opacity 0.2s ease, width 0.2s ease;
+}
+
+.hover-sidebar:not(.ant-layout-sider-collapsed) .ant-menu-title-content,
+.hover-sidebar:not(.ant-layout-sider-collapsed) .ant-menu-submenu-arrow {
+  opacity: 1;
+  width: auto;
+  transition: opacity 0.3s ease 0.1s, width 0.3s ease;
+}
+
+/* Logo animation */
+.hover-sidebar .logo {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Toggle button styling */
+.hover-sidebar .logo button {
+  transition: all 0.2s ease;
+}
+
+.hover-sidebar .logo button:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Prevent menu items from wrapping during transition */
+.hover-sidebar .ant-menu-item,
+.hover-sidebar .ant-menu-submenu-title {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Submenu arrow smooth transition */
+.hover-sidebar .ant-menu-submenu-arrow {
+  transition: opacity 0.2s ease, transform 0.3s ease;
+}
+
+.hover-sidebar.ant-layout-sider-collapsed .ant-menu-submenu-arrow {
+  opacity: 0;
+}
+
+/* Ensure shadow is visible when expanded */
+.hover-sidebar:not(.ant-layout-sider-collapsed) {
+  box-shadow: 2px 0 8px rgba(0,0,0,0.15) !important;
+}

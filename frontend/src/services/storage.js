@@ -1,4 +1,19 @@
 export const storageService = {
+  // Generic storage methods
+  getItem: (key) => {
+    const value = localStorage.getItem(key);
+    console.log(`[Storage] Get ${key}:`, value || 'Not found');
+    return value;
+  },
+  setItem: (key, value) => {
+    console.log(`[Storage] Set ${key}:`, value);
+    localStorage.setItem(key, value);
+  },
+  removeItem: (key) => {
+    console.log(`[Storage] Remove ${key}`);
+    localStorage.removeItem(key);
+  },
+  
   // Token methods
   getToken: () => {
     const token = localStorage.getItem('token');

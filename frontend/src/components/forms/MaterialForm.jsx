@@ -102,16 +102,15 @@ const MaterialForm = ({
         </Col>
         <Col xs={24} sm={12}>
           <Form.Item
-            name="supplier_id"
-            label="Pemasok"
+            name="min_stock"
+            label="Stok Minimum"
+            rules={[validationRules.required, validationRules.positiveInteger]}
           >
-            <Select placeholder="Pilih pemasok" allowClear>
-              {suppliers.map(supplier => (
-                <Option key={supplier.id} value={supplier.id}>
-                  {supplier.name}
-                </Option>
-              ))}
-            </Select>
+            <InputNumber
+              style={{ width: '100%' }}
+              placeholder="Masukkan stok minimum"
+              min={0}
+            />
           </Form.Item>
         </Col>
       </Row>
@@ -119,7 +118,7 @@ const MaterialForm = ({
       <Row gutter={16}>
         {/* 🔒 SECURITY: Stock field only for initial creation, not editable after */}
         {!initialValues && (
-          <Col xs={24} sm={12}>
+          <Col xs={24} sm={24}>
             <Form.Item
               name="stock"
               label="Stok Awal"
@@ -134,19 +133,6 @@ const MaterialForm = ({
             </Form.Item>
           </Col>
         )}
-        <Col xs={24} sm={12}>
-          <Form.Item
-            name="min_stock"
-            label="Stok Minimum"
-            rules={[validationRules.required, validationRules.positiveInteger]}
-          >
-            <InputNumber
-              style={{ width: '100%' }}
-              placeholder="Masukkan stok minimum"
-              min={0}
-            />
-          </Form.Item>
-        </Col>
       </Row>
       
       <Form.Item

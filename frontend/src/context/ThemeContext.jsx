@@ -13,6 +13,10 @@ export const themes = {
       colorText: '#000000',
       colorTextSecondary: '#8c8c8c',
       colorBorder: '#d9d9d9',
+      fontFamily: "'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      fontSize: 14,
+      headingFontFamily: "'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      buttonFontFamily: "'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
     },
     algorithm: antdTheme.defaultAlgorithm,
     customColors: {
@@ -38,6 +42,10 @@ export const themes = {
       colorText: '#cccccc',
       colorTextSecondary: '#858585',
       colorBorder: '#3e3e42',
+      fontFamily: "'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      fontSize: 14,
+      headingFontFamily: "'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      buttonFontFamily: "'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
     },
     algorithm: antdTheme.darkAlgorithm,
     customColors: {
@@ -63,6 +71,10 @@ export const themes = {
       colorText: '#3e2723',
       colorTextSecondary: '#795548',
       colorBorder: '#d7ccc8',
+      fontFamily: "'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      fontSize: 14,
+      headingFontFamily: "'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      buttonFontFamily: "'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
     },
     algorithm: antdTheme.defaultAlgorithm,
     customColors: {

@@ -12,25 +12,22 @@ import {
   Card,
   Row,
   Col,
-  Statistic
+  Statistic,
+  Table
 } from 'antd';
 import { 
-  PlusOutlined, 
-  EditOutlined, 
-  DeleteOutlined, 
-  SearchOutlined,
-  ExclamationCircleOutlined,
-  DownloadOutlined
-} from '@ant-design/icons';
-import { materialService } from '../../api/material';
-import { supplierService } from '../../api/supplier';
+  Edit as EditOutlined, 
+  Delete as DeleteOutlined, 
+  Search as SearchOutlined,
+  Error as ExclamationCircleOutlined
+} from '@mui/icons-material';
+import { materialService, supplierService } from '../../services';
 import { formatCurrency, getStatusColor, getStatusText } from '../../utils/helpers';
-import { useResponsive, useDebounce } from '../../utils/mobileUtils';
-import FilterPanel from '../../components/ui/FilterPanel';
+import { useDebounce } from '../../utils/mobileUtils';
+import { FilterPanel, ActionTooltip } from '../../components/ui';
 import MaterialForm from '../../components/forms/MaterialForm';
-import { ResponsiveTable } from '../../components/common/ResponsiveTable';
-import MobileCard from '../../components/common/MobileCard';
 import EmptyState from '../../components/common/EmptyState';
+import ExportButton from '../../components/common/ExportButton';
 
 const { Search } = Input;
 const { Option } = Select;
@@ -56,15 +53,11 @@ const Materials = () => {
     lowStock: 0
   });
   
-  // Mobile optimization hooks
-  const { isMobile } = useResponsive();
+  // Mobile optimization hooks  
   const debouncedSearch = useDebounce(searchText, 300);
   
-  // Note: Pull-to-refresh akan ditambahkan di Week 2 (Priority 2 fixes)
-  // const { pulling, handlers } = usePullToRefresh(() => {
-  //   fetchMaterials();
-  //   fetchStats();
-  // });
+  // Note: Pull-to-refresh dan responsive features archived
+  // See: /new_features/mobile_ui_ux/ for full implementation
   
   // Fetch materials function
   const fetchMaterials = async () => {
@@ -80,7 +73,7 @@ const Materials = () => {
         params.search = debouncedSearch;
       }
       
-      const response = await materialService.getAll(params);
+      const response = await materialService.getMaterials(params);
       setMaterials(response.data);
       setPagination({ 
         ...pagination, 
@@ -140,6 +133,7 @@ const Materials = () => {
     setPagination(prev => ({ ...prev, current: 1 }));
   };
   
+  // eslint-disable-next-line no-unused-vars
   const handleAdd = () => {
     setEditingMaterial(null);
     setModalVisible(true);
@@ -194,6 +188,7 @@ const Materials = () => {
     }
   };
   
+  // eslint-disable-next-line no-unused-vars
   const handleExport = async () => {
     try {
       const response = await materialService.exportMaterials(filters);
@@ -265,9 +260,25 @@ const Materials = () => {
     },
     {
       title: 'Pemasok',
-      dataIndex: ['Supplier', 'name'],
-      key: 'supplier',
-      render: (supplier) => supplier || '-',
+      key: 'suppliers',
+      render: (_, record) => {
+        // Show suppliers from supplier_materials relationship
+        if (record.SupplierMaterials && record.SupplierMaterials.length > 0) {
+          return (
+            <Space direction="vertical" size="small">
+              {record.SupplierMaterials.map((sm, idx) => (
+                <div key={idx} style={{ fontSize: '12px' }}>
+                  <Tag color="blue">{sm.Supplier?.name || 'Unknown'}</Tag>
+                  <div style={{ color: '#8c8c8c' }}>
+                    {formatCurrency(sm.price)} | Lead: {sm.lead_time_days}d | Min: {sm.minimum_order_qty}
+                  </div>
+                </div>
+              ))}
+            </Space>
+          );
+        }
+        return <Tag color="default">Belum ada supplier</Tag>;
+      },
     },
     {
       title: 'Status',
@@ -284,12 +295,14 @@ const Materials = () => {
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
-          <Button 
-            type="primary" 
-            icon={<EditOutlined />} 
-            size="small"
-            onClick={() => handleEdit(record)}
-          />
+          <ActionTooltip title="Edit">
+            <Button 
+              type="primary" 
+              icon={<EditOutlined />} 
+              size="small"
+              onClick={() => handleEdit(record)}
+            />
+          </ActionTooltip>
           <Popconfirm
             title="Apakah Anda yakin ingin menghapus bahan baku ini?"
             onConfirm={() => handleDelete(record.id)}
@@ -308,24 +321,24 @@ const Materials = () => {
   ];
   
   return (
-    <div>
-      <Row gutter={16} style={{ marginBottom: 16 }}>
-        <Col span={6}>
+    <div style={{ padding: '0 4px' }}>
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        <Col xs={24} sm={12} md={6}>
           <Card>
             <Statistic title="Total Bahan Baku" value={stats.total} />
           </Card>
         </Col>
-        <Col span={6}>
+        <Col xs={24} sm={12} md={6}>
           <Card>
             <Statistic title="Aktif" value={stats.active} valueStyle={{ color: '#3f8600' }} />
           </Card>
         </Col>
-        <Col span={6}>
+        <Col xs={24} sm={12} md={6}>
           <Card>
             <Statistic title="Tidak Aktif" value={stats.inactive} valueStyle={{ color: '#cf1322' }} />
           </Card>
         </Col>
-        <Col span={6}>
+        <Col xs={24} sm={12} md={6}>
           <Card>
             <Statistic title="Stok Menipis" value={stats.lowStock} valueStyle={{ color: '#cf1322' }} />
           </Card>
@@ -333,30 +346,67 @@ const Materials = () => {
       </Row>
       
       <Card>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-          <Space>
+        <div style={{ 
+          display: 'flex', 
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: '12px',
+          justifyContent: 'space-between', 
+          marginBottom: 16 
+        }}>
+          <div style={{ flex: '1 1 auto', minWidth: '200px', maxWidth: '400px' }}>
             <Search
               placeholder="Cari bahan baku"
               allowClear
               enterButton={<SearchOutlined />}
-              style={{ width: 250 }}
               onSearch={handleSearch}
             />
+          </div>
+          <Space wrap>
+            <ExportButton
+              data={materials.map(mat => ({
+                code: mat.code,
+                name: mat.name,
+                type: mat.type,
+                supplier: mat.supplier?.name || '-',
+                stock: mat.stock || 0,
+                unit: mat.unit,
+                unit_price: formatCurrency(mat.unit_price || 0),
+                min_stock: mat.min_stock || 0,
+                status: getStatusText(mat.status)
+              }))}
+              filename="materials"
+              title="Materials List"
+              columns={[
+                { key: 'code', header: 'Code' },
+                { key: 'name', header: 'Name' },
+                { key: 'type', header: 'Type' },
+                { key: 'supplier', header: 'Supplier' },
+                { key: 'stock', header: 'Stock' },
+                { key: 'unit', header: 'Unit' },
+                { key: 'unit_price', header: 'Unit Price' },
+                { key: 'min_stock', header: 'Min Stock' },
+                { key: 'status', header: 'Status' }
+              ]}
+              disabled={loading || materials.length === 0}
+            />
+            <div style={{ fontSize: '12px', color: '#8c8c8c', marginLeft: 8 }}>
+              💡 Tambah material baru melalui Manajemen → Pemasok
+            </div>
           </Space>
+        </div>
+        
+        <div style={{ 
+          marginBottom: 16, 
+          padding: 12, 
+          background: '#e6f7ff', 
+          border: '1px solid #91d5ff', 
+          borderRadius: 4,
+          fontSize: 13
+        }}>
           <Space>
-            <Button 
-              type="primary" 
-              icon={<PlusOutlined />} 
-              onClick={handleAdd}
-            >
-              Tambah Bahan Baku
-            </Button>
-            <Button 
-              icon={<DownloadOutlined />} 
-              onClick={handleExport}
-            >
-              Export
-            </Button>
+            <span style={{ fontWeight: 500 }}>💡</span>
+            <span>Tambah material baru melalui <strong>Manajemen → Pemasok</strong></span>
           </Space>
         </div>
         
@@ -396,13 +446,10 @@ const Materials = () => {
           {materials.length === 0 && !loading ? (
             <EmptyState
               title="Belum ada bahan baku"
-              description="Mulai dengan menambahkan bahan baku pertama Anda"
-              actionText="Tambah Bahan Baku"
-              onAction={() => setModalVisible(true)}
-              actionIcon={<PlusOutlined />}
+              description="Tambahkan bahan baku melalui Manajemen → Pemasok"
             />
           ) : (
-            <ResponsiveTable
+            <Table
               columns={columns}
               dataSource={materials}
               rowKey="id"
@@ -414,52 +461,7 @@ const Materials = () => {
             }}
             loading={loading}
             onChange={handleTableChange}
-            renderMobileCard={(record) => (
-              <MobileCard
-                title={record.name}
-                subtitle={`SKU: ${record.sku}`}
-                badge={{
-                  text: record.stock,
-                  color: record.stock <= record.min_stock ? 'red' : 'blue'
-                }}
-                status={record.status}
-                content={
-                  <div>
-                    <div className="mobile-card__info-row">
-                      <span className="mobile-card__info-label">Kategori</span>
-                      <span className="mobile-card__info-value">{record.category || '-'}</span>
-                    </div>
-                    <div className="mobile-card__info-row">
-                      <span className="mobile-card__info-label">Satuan</span>
-                      <span className="mobile-card__info-value">{record.unit}</span>
-                    </div>
-                    <div className="mobile-card__info-row">
-                      <span className="mobile-card__info-label">Harga</span>
-                      <span className="mobile-card__info-value">{formatCurrency(record.unit_price)}</span>
-                    </div>
-                    <div className="mobile-card__info-row">
-                      <span className="mobile-card__info-label">Pemasok</span>
-                      <span className="mobile-card__info-value">{record.Supplier?.name || '-'}</span>
-                    </div>
-                    <div className="mobile-card__info-row">
-                      <span className="mobile-card__info-label">Min Stock</span>
-                      <span className="mobile-card__info-value">{record.min_stock}</span>
-                    </div>
-                  </div>
-                }
-                onEdit={() => handleEdit(record)}
-                onDelete={() => {
-                  Modal.confirm({
-                    title: 'Hapus Bahan Baku',
-                    content: 'Apakah Anda yakin ingin menghapus bahan baku ini?',
-                    onOk: () => handleDelete(record.id),
-                    okText: 'Hapus',
-                    cancelText: 'Batal',
-                    okButtonProps: { danger: true }
-                  });
-                }}
-              />
-            )}
+              scroll={{ x: 'max-content' }}
             />
           )}
         </div>

@@ -8,7 +8,8 @@ const ProductForm = ({
   form, 
   initialValues, 
   onSubmit, 
-  onCancel 
+  onCancel,
+  factoryId // Add factoryId prop to determine which factory
 }) => {
   const handleSubmit = (values) => {
     // 🔒 SECURITY: Remove stock field when editing (only allowed on creation)
@@ -25,11 +26,21 @@ const ProductForm = ({
     }
   };
   
+  // Get current factory ID from localStorage if not provided
+  const currentFactoryId = factoryId || parseInt(localStorage.getItem('selectedFactoryId') || '1');
+  
+  // Set default values based on factory
+  const defaultValues = {
+    status: 'active',
+    ...(currentFactoryId === 2 && { product_type: 'finished' }),
+    ...initialValues
+  };
+  
   return (
     <Form
       form={form}
       layout="vertical"
-      initialValues={initialValues}
+      initialValues={defaultValues}
       onFinish={handleSubmit}
     >
       <Row gutter={16}>
@@ -56,33 +67,20 @@ const ProductForm = ({
       <Row gutter={16}>
         <Col xs={24} sm={12}>
           <Form.Item
-            name="category"
-            label="Kategori"
-          >
-            <Input placeholder="Masukkan kategori" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} sm={12}>
-          <Form.Item
-            name="type"
-            label="Tipe"
-            rules={[validationRules.required]}
-          >
-            <Select placeholder="Pilih tipe">
-              <Option value="sendal">Sendal</Option>
-              <Option value="boot">Boot</Option>
-            </Select>
-          </Form.Item>
-        </Col>
-      </Row>
-      
-      <Row gutter={16}>
-        <Col xs={24} sm={12}>
-          <Form.Item
             name="size"
             label="Ukuran"
           >
-            <Input placeholder="Masukkan ukuran" />
+            <Select placeholder="Pilih ukuran" allowClear>
+              <Option value="6">6</Option>
+              <Option value="7">7</Option>
+              <Option value="8">8</Option>
+              <Option value="9">9</Option>
+              <Option value="10">10</Option>
+              <Option value="11">11</Option>
+              <Option value="12">12</Option>
+              <Option value="13">13</Option>
+              <Option value="14">14</Option>
+            </Select>
           </Form.Item>
         </Col>
         <Col xs={24} sm={12}>
@@ -95,85 +93,110 @@ const ProductForm = ({
         </Col>
       </Row>
       
-      <Row gutter={16}>
-        <Col xs={24} sm={12}>
-          <Form.Item
-            name="unit_price"
-            label="Harga Satuan (Retail)"
-            rules={[validationRules.required, validationRules.positiveNumber]}
-          >
-            <InputNumber
-              style={{ width: '100%' }}
-              placeholder="Masukkan harga retail"
-              min={0}
-              step={1000}
-            />
-          </Form.Item>
-        </Col>
-        {/* 🔒 SECURITY: Stock field only for initial creation, not editable after */}
-        {!initialValues && (
+      {/* Product Type - Show only in Factory 2 for finished goods */}
+      {currentFactoryId === 2 && (
+        <Row gutter={16}>
           <Col xs={24} sm={12}>
             <Form.Item
-              name="stock"
-              label="Stok Awal"
+              name="product_type"
+              label="Tipe Produk"
+            >
+              <Select>
+                <Option value="finished">Produk Jadi (Finished Goods)</Option>
+                <Option value="semi_finished">Semi-Finished Goods</Option>
+              </Select>
+            </Form.Item>
+          </Col>
+        </Row>
+      )}
+      
+      {/* Price fields - Only show in Factory 2 */}
+      {currentFactoryId === 2 && (
+        <>
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="unit_price"
+                label="Harga Satuan (Retail)"
+                rules={[validationRules.required, validationRules.positiveNumber]}
+              >
+                <InputNumber
+                  style={{ width: '100%' }}
+                  placeholder="Masukkan harga retail"
+                  min={0}
+                  step={1000}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="min_stock"
+                label="Stok Minimum"
+                rules={[validationRules.required, validationRules.positiveInteger]}
+              >
+                <InputNumber
+                  style={{ width: '100%' }}
+                  placeholder="Masukkan stok minimum"
+                  min={0}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+          
+          {/* Wholesale Pricing Section */}
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="wholesale_price"
+                label="Harga Grosir (Opsional)"
+                rules={[validationRules.positiveNumber]}
+                extra="Harga khusus untuk pembelian grosir"
+              >
+                <InputNumber
+                  style={{ width: '100%' }}
+                  placeholder="Masukkan harga grosir"
+                  min={0}
+                  step={1000}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="wholesale_min_qty"
+                label="Minimum Qty Grosir (Opsional)"
+                rules={[validationRules.positiveInteger]}
+                extra="Jumlah minimum untuk mendapat harga grosir"
+                dependencies={['wholesale_price']}
+              >
+                <InputNumber
+                  style={{ width: '100%' }}
+                  placeholder="Minimum qty"
+                  min={1}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+        </>
+      )}
+      
+      {/* Min Stock - Show for Factory 1, hide for Factory 2 (already in price section) */}
+      {currentFactoryId === 1 && (
+        <Row gutter={16}>
+          <Col xs={24} sm={12}>
+            <Form.Item
+              name="min_stock"
+              label="Stok Minimum"
               rules={[validationRules.required, validationRules.positiveInteger]}
-              extra="Stok hanya dapat diisi saat pembuatan. Setelah itu, gunakan transaksi untuk mengubah stok."
             >
               <InputNumber
                 style={{ width: '100%' }}
-                placeholder="Masukkan stok awal"
+                placeholder="Masukkan stok minimum"
                 min={0}
               />
             </Form.Item>
           </Col>
-        )}
-      </Row>
-      
-      {/* Wholesale Pricing Section */}
-      <Row gutter={16}>
-        <Col xs={24} sm={12}>
-          <Form.Item
-            name="wholesale_price"
-            label="Harga Grosir (Opsional)"
-            rules={[validationRules.positiveNumber]}
-            extra="Harga khusus untuk pembelian grosir"
-          >
-            <InputNumber
-              style={{ width: '100%' }}
-              placeholder="Masukkan harga grosir"
-              min={0}
-              step={1000}
-            />
-          </Form.Item>
-        </Col>
-        <Col xs={24} sm={12}>
-          <Form.Item
-            name="wholesale_min_qty"
-            label="Minimum Qty Grosir (Opsional)"
-            rules={[validationRules.positiveInteger]}
-            extra="Jumlah minimum untuk mendapat harga grosir"
-            dependencies={['wholesale_price']}
-          >
-            <InputNumber
-              style={{ width: '100%' }}
-              placeholder="Minimum qty"
-              min={1}
-            />
-          </Form.Item>
-        </Col>
-      </Row>
-      
-      <Form.Item
-        name="min_stock"
-        label="Stok Minimum"
-        rules={[validationRules.required, validationRules.positiveInteger]}
-      >
-        <InputNumber
-          style={{ width: '100%' }}
-          placeholder="Masukkan stok minimum"
-          min={0}
-        />
-      </Form.Item>
+        </Row>
+      )}
       
       <Form.Item
         name="status"

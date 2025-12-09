@@ -1,0 +1,10 @@
+{
+  "name": "@pros/shared-middleware",
+  "version": "1.0.0",
+  "description": "Shared middleware for all factory backends",
+  "main": "index.js",
+  "private": true,
+  "dependencies": {
+    "jsonwebtoken": "^9.0.2"
+  }
+}

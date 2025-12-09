@@ -8,7 +8,6 @@ import {
   Modal, 
   Form, 
   Select, 
-  InputNumber, 
   message,
   Popconfirm,
   Card,
@@ -17,18 +16,17 @@ import {
   Statistic
 } from 'antd';
 import { 
-  PlusOutlined, 
-  EditOutlined, 
-  DeleteOutlined, 
-  SearchOutlined,
-  ExclamationCircleOutlined,
-  DownloadOutlined
-} from '@ant-design/icons';
-import { productService } from '../../api/product';
-import { formatCurrency, formatDate, getStatusColor, getStatusText, getProductTypeText } from '../../utils/helpers';
-import { validationRules } from '../../utils/validators';
-import FilterPanel from '../../components/ui/FilterPanel';
+  Add as PlusOutlined, 
+  Edit as EditOutlined, 
+  Delete as DeleteOutlined, 
+  Search as SearchOutlined,
+  Error as ExclamationCircleOutlined
+} from '@mui/icons-material';
+import { productService } from '../../services';
+import { formatCurrency, getStatusColor, getStatusText } from '../../utils/helpers';
+import { FilterPanel, ActionTooltip } from '../../components/ui';
 import ProductForm from '../../components/forms/ProductForm';
+import ExportButton from '../../components/common/ExportButton';
 
 const { Search } = Input;
 const { Option } = Select;
@@ -56,6 +54,7 @@ const Products = () => {
   useEffect(() => {
     fetchProducts();
     fetchStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pagination.current, pagination.pageSize, filters, searchText]);
   
   const fetchProducts = async () => {
@@ -64,6 +63,7 @@ const Products = () => {
       const params = {
         page: pagination.current,
         limit: pagination.pageSize,
+        product_type: 'finished', // Only show finished products
         ...filters
       };
       
@@ -73,12 +73,13 @@ const Products = () => {
       
       const response = await productService.getProducts(params);
       
-      setProducts(response.data);
+      setProducts(response.data || []);
       setPagination(prev => ({
         ...prev,
-        total: response.meta.totalItems
+        total: response.meta?.totalItems || response.meta?.total || 0
       }));
     } catch (error) {
+      console.error('Error fetching products:', error);
       message.error('Gagal memuat data produk');
     } finally {
       setLoading(false);
@@ -87,7 +88,10 @@ const Products = () => {
   
   const fetchStats = async () => {
     try {
-      const response = await productService.getProducts({ limit: 1000 });
+      const response = await productService.getProducts({ 
+        limit: 1000,
+        product_type: 'finished' // Only count finished products
+      });
       const data = response.data;
       
       setStats({
@@ -144,7 +148,7 @@ const Products = () => {
   
   const handleDelete = async (id) => {
     try {
-      await productService.deleteProduct(id);
+      await productService.delete(id);
       message.success('Produk berhasil dihapus');
       fetchProducts();
       fetchStats();
@@ -160,13 +164,13 @@ const Products = () => {
       console.log('📦 Values from form:', values);
       
       if (editingProduct) {
-        console.log('✏️ Calling updateProduct with ID:', editingProduct.id);
+        console.log('✏️ Calling update with ID:', editingProduct.id);
         console.log('📤 Payload being sent:', values);
-        await productService.updateProduct(editingProduct.id, values);
+        await productService.update(editingProduct.id, values);
         message.success('Produk berhasil diperbarui');
       } else {
-        console.log('➕ Calling createProduct');
-        await productService.createProduct(values);
+        console.log('➕ Calling create');
+        await productService.create(values);
         message.success('Produk berhasil ditambahkan');
       }
       
@@ -180,6 +184,7 @@ const Products = () => {
     }
   };
   
+  // eslint-disable-next-line no-unused-vars
   const handleExport = async () => {
     try {
       const response = await productService.exportProducts(filters);
@@ -211,18 +216,6 @@ const Products = () => {
       dataIndex: 'name',
       key: 'name',
       sorter: true,
-    },
-    {
-      title: 'Kategori',
-      dataIndex: 'category',
-      key: 'category',
-      render: (text) => text || '-',
-    },
-    {
-      title: 'Tipe',
-      dataIndex: 'type',
-      key: 'type',
-      render: (value) => getProductTypeText(value),
     },
     {
       title: 'Ukuran',
@@ -287,12 +280,14 @@ const Products = () => {
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
-          <Button 
-            type="primary" 
-            icon={<EditOutlined />} 
-            size="small"
-            onClick={() => handleEdit(record)}
-          />
+          <ActionTooltip title="Edit">
+            <Button 
+              type="primary" 
+              icon={<EditOutlined />} 
+              size="small"
+              onClick={() => handleEdit(record)}
+            />
+          </ActionTooltip>
           <Popconfirm
             title="Apakah Anda yakin ingin menghapus produk ini?"
             onConfirm={() => handleDelete(record.id)}
@@ -347,18 +342,37 @@ const Products = () => {
             />
           </Space>
           <Space>
+            <ExportButton
+              data={products.map(prod => ({
+                sku: prod.sku,
+                name: prod.name,
+                category: prod.category || '-',
+                stock: prod.stock || 0,
+                unit: prod.unit,
+                price: formatCurrency(prod.price || 0),
+                min_stock: prod.min_stock || 0,
+                status: getStatusText(prod.status)
+              }))}
+              filename="products"
+              title="Products List"
+              columns={[
+                { key: 'sku', header: 'SKU' },
+                { key: 'name', header: 'Name' },
+                { key: 'category', header: 'Category' },
+                { key: 'stock', header: 'Stock' },
+                { key: 'unit', header: 'Unit' },
+                { key: 'price', header: 'Price' },
+                { key: 'min_stock', header: 'Min Stock' },
+                { key: 'status', header: 'Status' }
+              ]}
+              disabled={loading || products.length === 0}
+            />
             <Button 
               type="primary" 
               icon={<PlusOutlined />} 
               onClick={handleAdd}
             >
               Tambah Produk
-            </Button>
-            <Button 
-              icon={<DownloadOutlined />} 
-              onClick={handleExport}
-            >
-              Export
             </Button>
           </Space>
         </div>
@@ -377,14 +391,6 @@ const Products = () => {
               <Select placeholder="Pilih status" allowClear>
                 <Option value="active">Aktif</Option>
                 <Option value="inactive">Tidak Aktif</Option>
-              </Select>
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={6}>
-            <Form.Item name="type" label="Tipe">
-              <Select placeholder="Pilih tipe" allowClear>
-                <Option value="sendal">Sendal</Option>
-                <Option value="boot">Boot</Option>
               </Select>
             </Form.Item>
           </Col>

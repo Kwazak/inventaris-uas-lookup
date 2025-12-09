@@ -2,16 +2,19 @@ import dayjs from 'dayjs';
 
 // Format date
 export const formatDate = (date, format = 'DD/MM/YYYY') => {
+  if (!date) return '-';
   return dayjs(date).format(format);
 };
 
 // Format date time
 export const formatDateTime = (date, format = 'DD/MM/YYYY HH:mm') => {
+  if (!date) return '-';
   return dayjs(date).format(format);
 };
 
 // Format currency
 export const formatCurrency = (amount, currency = 'Rp ') => {
+  if (amount === null || amount === undefined) return `${currency}0`;
   return `${currency}${amount.toLocaleString('id-ID')}`;
 };
 

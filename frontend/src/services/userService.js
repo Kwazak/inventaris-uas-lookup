@@ -18,7 +18,7 @@ import api from './api';
 export const getUsers = async (params = {}) => {
   try {
     const response = await api.get('/users', { params });
-    return response.data;
+    return response;
   } catch (error) {
     console.error('Error fetching users:', error);
     throw error;

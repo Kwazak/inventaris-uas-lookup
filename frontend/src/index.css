@@ -2,7 +2,7 @@
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -270,6 +270,135 @@ code {
 .ant-tag {
   border-radius: 4px;
   font-weight: 500;
+}
+
+/* ============================================
+   Material UI Icons Alignment Fix
+   Ensures MUI icons align properly with text
+   ============================================ */
+
+/* Global fix for MUI icons alignment */
+.MuiSvgIcon-root {
+  vertical-align: middle;
+}
+
+/* Fix icon alignment in Ant Design Statistic titles */
+.ant-statistic-title .MuiSvgIcon-root,
+.ant-statistic-title svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+/* Fix icon alignment in Typography Title */
+.ant-typography .MuiSvgIcon-root,
+h1 .MuiSvgIcon-root,
+h2 .MuiSvgIcon-root,
+h3 .MuiSvgIcon-root,
+h4 .MuiSvgIcon-root,
+h5 .MuiSvgIcon-root {
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+/* Fix icon alignment in Tabs */
+.ant-tabs-tab .MuiSvgIcon-root {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+/* Fix icon alignment in Buttons */
+.ant-btn .MuiSvgIcon-root {
+  vertical-align: middle;
+}
+
+/* Fix icon alignment in Card titles and descriptions */
+.ant-card-head-title .MuiSvgIcon-root,
+.ant-card-meta-title .MuiSvgIcon-root {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+/* Fix icon alignment in Space components */
+.ant-space .MuiSvgIcon-root {
+  vertical-align: middle;
+}
+
+/* Fix icon alignment in Tags */
+.ant-tag .MuiSvgIcon-root {
+  vertical-align: middle;
+  margin-right: 4px;
+  font-size: 14px;
+}
+
+/* Fix icon alignment in inline text */
+span > .MuiSvgIcon-root,
+div > .MuiSvgIcon-root {
+  vertical-align: middle;
+}
+
+/* Fix icon in Timeline items */
+.ant-timeline-item .MuiSvgIcon-root {
+  vertical-align: middle;
+}
+
+/* Fix icon alignment in Menu items (Sidebar) */
+.ant-menu-item .MuiSvgIcon-root,
+.ant-menu-submenu-title .MuiSvgIcon-root {
+  vertical-align: middle;
+}
+
+/* Flexbox alignment helper for icon + text combinations */
+.icon-text-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Fix for icons next to numbers (Statistics) */
+.ant-statistic-content-prefix .MuiSvgIcon-root {
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+/* Better alignment for Statistic prefix icons */
+.ant-statistic-content-prefix {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 6px;
+}
+
+.ant-statistic-content-prefix svg {
+  font-size: 20px !important;
+  vertical-align: middle;
+}
+
+/* Fix Statistic content alignment */
+.ant-statistic-content {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Better icon alignment for Typography title */
+.ant-typography.ant-typography-h1,
+.ant-typography.ant-typography-h2,
+.ant-typography.ant-typography-h3,
+.ant-typography.ant-typography-h4,
+.ant-typography.ant-typography-h5 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Tab label icon alignment */
+.ant-tabs-tab .ant-tabs-tab-btn span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ant-tabs-tab .ant-tabs-tab-btn span svg {
+  font-size: 18px;
+  vertical-align: middle;
 }
 
 /* Empty state */

@@ -6,7 +6,7 @@ export const isEmail = (email) => {
 
 // Phone validation
 export const isPhone = (phone) => {
-  const re = /^[+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,9}$/;
+  const re = /^[+]?[(]?[0-9]{1,4}[)]?[-\s.]?[(]?[0-9]{1,4}[)]?[-\s.]?[0-9]{1,9}$/;
   return re.test(phone);
 };
 
@@ -60,7 +60,7 @@ export const isPassword = (password) => {
 export const validationRules = {
   required: { required: true, message: 'Field ini wajib diisi' },
   email: { type: 'email', message: 'Format email tidak valid' },
-  phone: { pattern: /^[+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,9}$/, message: 'Format nomor telepon tidak valid' },
+  phone: { pattern: /^[+]?[(]?[0-9]{1,4}[)]?[-\\s.]?[(]?[0-9]{1,4}[)]?[-\\s.]?[0-9]{1,9}$/, message: 'Format nomor telepon tidak valid' },
   number: { type: 'number', message: 'Harus berupa angka' },
   positiveNumber: { type: 'number', min: 0, message: 'Harus berupa angka positif' },
   integer: { type: 'integer', message: 'Harus berupa bilangan bulat' },

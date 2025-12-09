@@ -1,0 +1,225 @@
+/* Factory Selector Container */
+.factory-selector-container {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #2d2d2d 100%);
+  padding: 60px 20px;
+  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Header */
+.factory-selector-header {
+  text-align: center;
+  margin-bottom: 60px;
+  padding: 0 20px;
+}
+
+.factory-selector-header .ant-typography {
+  color: #ffffff;
+  margin: 0;
+}
+
+.factory-selector-header h2 {
+  font-size: 42px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: #ffffff;
+  font-family: 'SF Pro Display', sans-serif;
+  letter-spacing: -0.5px;
+}
+
+.factory-selector-header .ant-typography-secondary {
+  color: rgba(255, 255, 255, 0.7) !important;
+  font-size: 16px;
+  line-height: 1.6;
+  font-family: 'SF Pro Text', sans-serif;
+}
+
+/* Cards Row */
+.factory-cards-row {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Factory Cards */
+.factory-card {
+  border-radius: 24px;
+  overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  height: 100%;
+  background: #ffffff;
+  border: none;
+}
+
+.factory-card:hover {
+  transform: translateY(-12px) scale(1.02);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+}
+
+.factory-card .ant-card-body {
+  padding: 32px;
+}
+
+/* Card Cover */
+.factory-card-cover {
+  padding: 48px 32px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.factory-1-gradient {
+  background: linear-gradient(135deg, #000000 0%, #2d2d2d 100%);
+}
+
+.factory-2-gradient {
+  background: linear-gradient(135deg, #1a1a1a 0%, #404040 100%);
+}
+
+.factory-icon {
+  font-size: 72px;
+  color: white;
+  margin-bottom: 20px;
+  display: block;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+/* Card Content */
+.factory-card-content {
+  font-family: 'SF Pro Text', sans-serif;
+}
+
+.factory-card-content .ant-statistic {
+  text-align: center;
+}
+
+.factory-card-content .ant-statistic-title {
+  font-size: 13px;
+  color: #666666;
+  margin-bottom: 8px;
+  font-family: 'SF Pro Text', sans-serif;
+  font-weight: 500;
+}
+
+.factory-card-content .ant-statistic-content {
+  font-weight: 600;
+  color: #000000;
+  font-family: 'SF Pro Display', sans-serif;
+}
+
+/* Select Button */
+.factory-select-btn {
+  height: 52px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%) !important;
+  border: none;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+  font-family: 'SF Pro Rounded', sans-serif;
+  letter-spacing: 0.5px;
+}
+
+.factory-select-btn:hover {
+  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3) !important;
+  transform: scale(1.02);
+}
+
+.factory-select-btn:active {
+  transform: scale(0.98);
+}
+
+/* Responsive Design */
+@media (max-width: 992px) {
+  .factory-selector-header h2 {
+    font-size: 32px;
+  }
+
+  .factory-icon {
+    font-size: 56px;
+  }
+
+  .factory-card {
+    margin-bottom: 24px;
+  }
+
+  .factory-cards-row {
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 576px) {
+  .factory-selector-container {
+    padding: 40px 16px;
+  }
+
+  .factory-selector-header {
+    margin-bottom: 40px;
+  }
+
+  .factory-selector-header h2 {
+    font-size: 28px;
+  }
+
+  .factory-icon {
+    font-size: 48px;
+  }
+
+  .factory-card-cover {
+    padding: 36px 24px;
+  }
+
+  .factory-card .ant-card-body {
+    padding: 24px;
+  }
+
+  .factory-select-btn {
+    height: 48px;
+    font-size: 15px;
+  }
+}
+
+/* Animation untuk card entrance */
+.factory-card {
+  animation: slideUp 0.6s ease-out;
+}
+
+.factory-card:nth-child(1) {
+  animation-delay: 0.1s;
+}
+
+.factory-card:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.factory-card:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

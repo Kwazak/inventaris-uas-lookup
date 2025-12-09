@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import { message } from 'antd';
-import { authService } from '../api/auth';
+import { authService } from '../services';
 import { storageService } from '../services/storage';
 
 const AuthContext = createContext();
@@ -86,8 +86,16 @@ export const AuthProvider = ({ children }) => {
       console.log('User found:', user ? 'Yes' : 'No');
       
       if (token && user) {
+        // Check if user data is outdated (missing role_name field)
+        if (!user.role_name && !user.role_id) {
+          console.log('⚠️ User data is outdated, clearing cache');
+          storageService.clear();
+          dispatch({ type: 'SET_LOADING', payload: false });
+          return;
+        }
+        
         console.log('✓ Existing session found');
-        console.log('User:', user.username, 'Role:', user.role);
+        console.log('User:', user.username, 'Role:', user.role_name || user.role);
         dispatch({
           type: 'LOGIN_SUCCESS',
           payload: { user, token }
@@ -129,6 +137,9 @@ export const AuthProvider = ({ children }) => {
         
         console.log('✓ Credentials stored in localStorage');
         
+        // Dispatch custom event to notify other contexts
+        window.dispatchEvent(new CustomEvent('user-updated', { detail: { user } }));
+        
         dispatch({
           type: 'LOGIN_SUCCESS',
           payload: { user, token }
@@ -136,7 +147,7 @@ export const AuthProvider = ({ children }) => {
         
         console.log('✓ LOGIN_SUCCESS dispatched');
         message.success('Login berhasil!');
-        return { success: true };
+        return { success: true, user };
       } else {
         console.error('❌ Login failed:', response.message);
         dispatch({ type: 'LOGIN_FAILURE' });

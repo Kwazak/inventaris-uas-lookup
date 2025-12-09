@@ -7,7 +7,9 @@ export const materialService = {
   async getAll(params = {}) {
     try {
       const response = await api.get(BASE_URL, { params });
-      return response.data;
+      // Axios interceptor already unwraps response.data
+      // So response = {success: true, data: [...], meta: {}}
+      return response;  // Return the whole object, not response.data
     } catch (error) {
       console.error('Error fetching materials:', error);
       throw error;
@@ -18,7 +20,7 @@ export const materialService = {
   async getById(id) {
     try {
       const response = await api.get(`${BASE_URL}/${id}`);
-      return response.data;
+      return response;  // Return the whole object
     } catch (error) {
       console.error('Error fetching material:', error);
       throw error;
@@ -29,7 +31,7 @@ export const materialService = {
   async create(materialData) {
     try {
       const response = await api.post(BASE_URL, materialData);
-      return response.data;
+      return response;  // Return the whole object
     } catch (error) {
       console.error('Error creating material:', error);
       throw error;
@@ -40,7 +42,7 @@ export const materialService = {
   async update(id, materialData) {
     try {
       const response = await api.put(`${BASE_URL}/${id}`, materialData);
-      return response.data;
+      return response;  // Return the whole object
     } catch (error) {
       console.error('Error updating material:', error);
       throw error;

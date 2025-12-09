@@ -16,19 +16,16 @@ import {
   Select
 } from 'antd';
 import { 
-  PlusOutlined, 
-  EditOutlined, 
-  DeleteOutlined, 
-  SearchOutlined,
-  ExclamationCircleOutlined,
-  DownloadOutlined,
-  PhoneOutlined,
-  MailOutlined,
-  EnvironmentOutlined
-} from '@ant-design/icons';
-import { customerService } from '../../api/customer';
-import { formatCurrency, formatDate, getStatusColor, getStatusText, getCustomerTypeText } from '../../utils/helpers';
-import { validationRules } from '../../utils/validators';
+  Add as PlusOutlined, 
+  Edit as EditOutlined, 
+  Delete as DeleteOutlined, 
+  Search as SearchOutlined,
+  Error as ExclamationCircleOutlined,
+  FileDownload as DownloadOutlined
+} from '@mui/icons-material';
+import { customerService } from '../../services';
+import { getStatusColor, getStatusText, getCustomerTypeText } from '../../utils/helpers';
+import { ActionTooltip } from '../../components/ui';
 import FilterPanel from '../../components/ui/FilterPanel';
 import CustomerForm from '../../components/forms/CustomerForm';
 
@@ -59,6 +56,7 @@ const Customers = () => {
   useEffect(() => {
     fetchCustomers();
     fetchStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pagination.current, pagination.pageSize, filters, searchText]);
   
   const fetchCustomers = async () => {
@@ -74,15 +72,21 @@ const Customers = () => {
         params.search = searchText;
       }
       
-      const response = await customerService.getCustomers(params);
+      const response = await customerService.getCustomers(params) || { data: [], meta: {} };
       
-      setCustomers(response.data);
+      setCustomers(response.data || []);
       setPagination(prev => ({
         ...prev,
-        total: response.meta.totalItems
+        total: response.meta?.totalItems || response.meta?.total || 0
       }));
     } catch (error) {
+      console.error('Error fetching customers:', error);
       message.error('Gagal memuat data pelanggan');
+      setCustomers([]);
+      setPagination(prev => ({
+        ...prev,
+        total: 0
+      }));
     } finally {
       setLoading(false);
     }
@@ -91,7 +95,7 @@ const Customers = () => {
   const fetchStats = async () => {
     try {
       const response = await customerService.getCustomers({ limit: 1000 });
-      const data = response.data;
+      const data = response.data || [];
       
       setStats({
         total: data.length,
@@ -102,6 +106,13 @@ const Customers = () => {
       });
     } catch (error) {
       console.error('Error fetching stats:', error);
+      setStats({
+        total: 0,
+        active: 0,
+        inactive: 0,
+        retail: 0,
+        wholesale: 0
+      });
     }
   };
   
@@ -145,17 +156,21 @@ const Customers = () => {
   const handleSubmit = async (values) => {
     try {
       if (editingCustomer) {
-        await customerService.updateCustomer(editingCustomer.id, values);
-        message.success('Pelanggan berhasil diperbarui');
+        const res = await customerService.updateCustomer(editingCustomer.id, values);
+        console.log('updateCustomer result', res);
+        message.success(res?.message || 'Pelanggan berhasil diperbarui');
       } else {
-        await customerService.createCustomer(values);
-        message.success('Pelanggan berhasil ditambahkan');
+        const res = await customerService.createCustomer(values);
+        console.log('createCustomer result', res);
+        message.success(res?.message || 'Pelanggan berhasil ditambahkan');
       }
       
       setModalVisible(false);
       fetchCustomers();
       fetchStats();
     } catch (error) {
+      // Log full error for debugging (includes response.data when available)
+      console.error('Error saving customer:', error.response?.data || error);
       message.error(editingCustomer ? 'Gagal memperbarui pelanggan' : 'Gagal menambahkan pelanggan');
     }
   };
@@ -232,12 +247,14 @@ const Customers = () => {
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
-          <Button 
-            type="primary" 
-            icon={<EditOutlined />} 
-            size="small"
-            onClick={() => handleEdit(record)}
-          />
+          <ActionTooltip title="Edit">
+            <Button 
+              type="primary" 
+              icon={<EditOutlined />} 
+              size="small"
+              onClick={() => handleEdit(record)}
+            />
+          </ActionTooltip>
           <Popconfirm
             title="Apakah Anda yakin ingin menghapus pelanggan ini?"
             onConfirm={() => handleDelete(record.id)}

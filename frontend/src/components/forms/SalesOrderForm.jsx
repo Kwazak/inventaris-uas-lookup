@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Form, Select, InputNumber, DatePicker, Button, Row, Col, Space, Table, Input, Divider, message } from 'antd';
-import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Add as PlusOutlined, Delete as DeleteOutlined } from '@mui/icons-material';
 import { validationRules } from '../../utils/validators';
 import { formatCurrency } from '../../utils/helpers';
 
@@ -16,7 +16,6 @@ const SalesOrderForm = ({
   onCancel 
 }) => {
   const [items, setItems] = useState([]);
-  const [selectedCustomer, setSelectedCustomer] = useState(null);
   
   useEffect(() => {
     if (initialValues && initialValues.items) {
@@ -27,13 +26,8 @@ const SalesOrderForm = ({
         price: item.price,
         subtotal: item.subtotal
       })));
-      setSelectedCustomer(initialValues.customer_id);
     }
   }, [initialValues]);
-  
-  const handleCustomerChange = (customerId) => {
-    setSelectedCustomer(customerId);
-  };
   
   const handleAddItem = () => {
     const newKey = Date.now();
@@ -129,8 +123,9 @@ const SalesOrderForm = ({
       if (!item.quantity || item.quantity < 1) {
         return message.error('Masukkan jumlah yang valid untuk semua item');
       }
-      if (item.price === null || item.price === undefined) {
-        return message.error('Harga tidak valid untuk item: ' + (products.find(p => p.id === item.product_id)?.name || 'Unknown'));
+      if (!item.price || item.price <= 0) {
+        const productName = products.find(p => p.id === item.product_id)?.name || 'Unknown';
+        return message.error(`Harga tidak valid untuk item: ${productName}. Pastikan produk dipilih dengan benar.`);
       }
     }
     
@@ -139,7 +134,7 @@ const SalesOrderForm = ({
       items: items.map(item => ({
         product_id: item.product_id,
         quantity: item.quantity,
-        price: item.price,
+        unit_price: item.price, // Map price to unit_price for backend
         subtotal: item.subtotal
       }))
     };
@@ -318,8 +313,7 @@ const SalesOrderForm = ({
             rules={[validationRules.required]}
           >
             <Select 
-              placeholder="Pilih pelanggan" 
-              onChange={handleCustomerChange}
+              placeholder="Pilih pelanggan"
             >
               {customers.map(customer => (
                 <Option key={customer.id} value={customer.id}>

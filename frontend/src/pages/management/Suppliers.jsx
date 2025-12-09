@@ -8,7 +8,6 @@ import {
   Modal, 
   Form, 
   message,
-  Popconfirm,
   Card,
   Row,
   Col,
@@ -16,24 +15,19 @@ import {
   Select
 } from 'antd';
 import { 
-  PlusOutlined, 
-  EditOutlined, 
-  DeleteOutlined, 
-  SearchOutlined,
-  ExclamationCircleOutlined,
-  DownloadOutlined,
-  PhoneOutlined,
-  MailOutlined,
-  EnvironmentOutlined
-} from '@ant-design/icons';
-import { supplierService } from '../../api/supplier';
-import { formatCurrency, formatDate, getStatusColor, getStatusText } from '../../utils/helpers';
-import { validationRules } from '../../utils/validators';
+  Add as PlusOutlined, 
+  Edit as EditOutlined, 
+  Search as SearchOutlined
+} from '@mui/icons-material';
+import { supplierService } from '../../services';
+import { formatCurrency, getStatusColor, getStatusText } from '../../utils/helpers';
+import { ActionTooltip } from '../../components/ui';
 import FilterPanel from '../../components/ui/FilterPanel';
-import SupplierForm from '../../components/forms/SupplierForm';
+import SupplierMaterialsForm from '../../components/forms/SupplierMaterialsForm';
+import { materialService } from '../../services';
+import ExportButton from '../../components/common/ExportButton';
 
 const { Search } = Input;
-const { TextArea } = Input;
 const { Option } = Select;
 
 const Suppliers = () => {
@@ -54,11 +48,32 @@ const Suppliers = () => {
     active: 0,
     inactive: 0
   });
+  // eslint-disable-next-line no-unused-vars
+  const [allMaterials, setAllMaterials] = useState([]);
+  const [viewMode, setViewMode] = useState('grouped'); // 'grouped' or 'flat'
   
   useEffect(() => {
     fetchSuppliers();
     fetchStats();
-  }, [pagination.current, pagination.pageSize, filters, searchText]);
+    fetchMaterials();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pagination.current, pagination.pageSize, filters, searchText, viewMode]);
+  
+  const fetchMaterials = async () => {
+    try {
+      const response = await materialService.getMaterials({ limit: 1000 });
+      setAllMaterials(response.data || []);
+    } catch (error) {
+      console.error('Error fetching materials:', error);
+    }
+  };
+  
+  // eslint-disable-next-line no-unused-vars
+  const handleMaterialCreated = (newMaterial) => {
+    // Refresh materials list after creating new material
+    fetchMaterials();
+    message.success(`Material "${newMaterial.name}" berhasil ditambahkan`);
+  };
   
   const fetchSuppliers = async () => {
     try {
@@ -75,12 +90,35 @@ const Suppliers = () => {
       
       const response = await supplierService.getSuppliers(params);
       
-      setSuppliers(response.data);
+      // Fetch materials for each supplier if in grouped view
+      let suppliersData = response.data || [];
+      if (viewMode === 'grouped') {
+        suppliersData = await Promise.all(
+          suppliersData.map(async (supplier) => {
+            try {
+              const materialsResponse = await supplierService.getMaterials(supplier.id);
+              return {
+                ...supplier,
+                materials: materialsResponse.data || []
+              };
+            } catch (error) {
+              console.error(`Error fetching materials for supplier ${supplier.id}:`, error);
+              return {
+                ...supplier,
+                materials: []
+              };
+            }
+          })
+        );
+      }
+      
+      setSuppliers(suppliersData);
       setPagination(prev => ({
         ...prev,
-        total: response.meta.totalItems
+        total: response.meta?.totalItems || response.meta?.total || 0
       }));
     } catch (error) {
+      console.error('Error fetching suppliers:', error);
       message.error('Gagal memuat data pemasok');
     } finally {
       setLoading(false);
@@ -128,6 +166,7 @@ const Suppliers = () => {
     form.setFieldsValue(record);
   };
   
+  // eslint-disable-next-line no-unused-vars
   const handleDelete = async (id) => {
     try {
       await supplierService.deleteSupplier(id);
@@ -142,10 +181,19 @@ const Suppliers = () => {
   const handleSubmit = async (values) => {
     try {
       if (editingSupplier) {
-        await supplierService.updateSupplier(editingSupplier.id, values);
+        // Update supplier basic info
+        const { materials, ...supplierData } = values;
+        await supplierService.update(editingSupplier.id, supplierData);
+        
+        // Update supplier materials if provided
+        if (materials && materials.length > 0) {
+          await supplierService.addMaterials(editingSupplier.id, { materials });
+        }
+        
         message.success('Pemasok berhasil diperbarui');
       } else {
-        await supplierService.createSupplier(values);
+        // Create new supplier with materials
+        await supplierService.create(values);
         message.success('Pemasok berhasil ditambahkan');
       }
       
@@ -153,10 +201,13 @@ const Suppliers = () => {
       fetchSuppliers();
       fetchStats();
     } catch (error) {
-      message.error(editingSupplier ? 'Gagal memperbarui pemasok' : 'Gagal menambahkan pemasok');
+      console.error('Error submitting supplier:', error);
+      const errorMessage = error.response?.data?.message || (editingSupplier ? 'Gagal memperbarui pemasok' : 'Gagal menambahkan pemasok');
+      message.error(errorMessage);
     }
   };
   
+  // eslint-disable-next-line no-unused-vars
   const handleExport = async () => {
     try {
       const response = await supplierService.exportSuppliers(filters);
@@ -183,28 +234,30 @@ const Suppliers = () => {
       key: 'name',
       sorter: true,
     },
-    {
-      title: 'Kontak',
-      dataIndex: 'contact',
-      key: 'contact',
-      render: (text) => text || '-',
-    },
-    {
-      title: 'Telepon',
-      dataIndex: 'phone',
-      key: 'phone',
-      render: (text) => text || '-',
-    },
-    {
-      title: 'Alamat',
-      dataIndex: 'address',
-      key: 'address',
-      render: (text) => text ? (
-        <span title={text}>
-          {text.length > 30 ? `${text.substring(0, 30)}...` : text}
-        </span>
-      ) : '-',
-    },
+    ...(viewMode === 'flat' ? [
+      {
+        title: 'Kontak',
+        dataIndex: 'contact',
+        key: 'contact',
+        render: (text) => text || '-',
+      },
+      {
+        title: 'Telepon',
+        dataIndex: 'phone',
+        key: 'phone',
+        render: (text) => text || '-',
+      },
+      {
+        title: 'Alamat',
+        dataIndex: 'address',
+        key: 'address',
+        render: (text) => text ? (
+          <span title={text}>
+            {text.length > 30 ? `${text.substring(0, 30)}...` : text}
+          </span>
+        ) : '-',
+      },
+    ] : []),
     {
       title: 'Status',
       dataIndex: 'status',
@@ -215,17 +268,29 @@ const Suppliers = () => {
         </Tag>
       ),
     },
+    ...(viewMode === 'grouped' ? [
+      {
+        title: 'Jumlah Material',
+        key: 'materialCount',
+        render: (_, record) => (
+          <Tag color="blue">{record.materials?.length || 0} Material</Tag>
+        ),
+      }
+    ] : []),
     {
       title: 'Aksi',
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
-          <Button 
-            type="primary" 
-            icon={<EditOutlined />} 
-            size="small"
-            onClick={() => handleEdit(record)}
-          />
+          <ActionTooltip title="Edit">
+            <Button 
+              type="primary" 
+              icon={<EditOutlined />} 
+              size="small"
+              onClick={() => handleEdit(record)}
+            />
+          </ActionTooltip>
+          {/* Delete button disabled - suppliers can be edited instead
           <Popconfirm
             title="Apakah Anda yakin ingin menghapus pemasok ini?"
             onConfirm={() => handleDelete(record.id)}
@@ -238,6 +303,7 @@ const Suppliers = () => {
               size="small"
             />
           </Popconfirm>
+          */}
         </Space>
       ),
     },
@@ -273,20 +339,55 @@ const Suppliers = () => {
               style={{ width: 250 }}
               onSearch={handleSearch}
             />
+            <Button.Group>
+              <Button 
+                type={viewMode === 'grouped' ? 'primary' : 'default'}
+                onClick={() => setViewMode('grouped')}
+              >
+                Grouped View
+              </Button>
+              <Button 
+                type={viewMode === 'flat' ? 'primary' : 'default'}
+                onClick={() => setViewMode('flat')}
+              >
+                Detail View
+              </Button>
+            </Button.Group>
           </Space>
           <Space>
+            <ExportButton
+              data={suppliers.map(sup => ({
+                code: sup.code,
+                name: sup.name,
+                contact_person: sup.contact_person || '-',
+                phone: sup.phone || '-',
+                email: sup.email || '-',
+                address: sup.address || '-',
+                city: sup.city || '-',
+                country: sup.country || '-',
+                status: sup.status === 'active' ? 'Active' : 'Inactive'
+              }))}
+              filename="suppliers"
+              title="Suppliers List"
+              columns={[
+                { key: 'code', header: 'Code' },
+                { key: 'name', header: 'Name' },
+                { key: 'contact_person', header: 'Contact Person' },
+                { key: 'phone', header: 'Phone' },
+                { key: 'email', header: 'Email' },
+                { key: 'address', header: 'Address' },
+                { key: 'city', header: 'City' },
+                { key: 'country', header: 'Country' },
+                { key: 'status', header: 'Status' }
+              ]}
+              disabled={loading || suppliers.length === 0}
+            />
             <Button 
               type="primary" 
               icon={<PlusOutlined />} 
               onClick={handleAdd}
             >
               Tambah Pemasok
-            </Button>
-            <Button 
-              icon={<DownloadOutlined />} 
-              onClick={handleExport}
-            >
-              Export
             </Button>
           </Space>
         </div>
@@ -322,6 +423,68 @@ const Suppliers = () => {
           }}
           loading={loading}
           onChange={handleTableChange}
+          expandable={viewMode === 'grouped' ? {
+            expandedRowRender: (record) => {
+              if (!record.materials || record.materials.length === 0) {
+                return (
+                  <div style={{ padding: '16px', textAlign: 'center', color: '#999' }}>
+                    Tidak ada material yang disupply
+                  </div>
+                );
+              }
+
+              const materialColumns = [
+                {
+                  title: 'Bahan Baku',
+                  dataIndex: 'material_name',
+                  key: 'material_name',
+                  render: (text, mat) => (
+                    <div>
+                      <div style={{ fontWeight: 500 }}>{text || mat.Material?.name || mat.name || '-'}</div>
+                      <div style={{ fontSize: '12px', color: '#666' }}>SKU: {mat.Material?.sku || mat.sku || '-'}</div>
+                    </div>
+                  ),
+                },
+                {
+                  title: 'Harga',
+                  dataIndex: 'price',
+                  key: 'price',
+                  render: (text, mat) => text ? formatCurrency(text, mat.currency) : '-',
+                },
+                {
+                  title: 'Lead Time',
+                  dataIndex: 'lead_time_days',
+                  key: 'lead_time_days',
+                  render: (text) => text ? `${text} hari` : '-',
+                },
+                {
+                  title: 'Min. Order',
+                  dataIndex: 'minimum_order_qty',
+                  key: 'minimum_order_qty',
+                  render: (text, mat) => text ? `${text} ${mat.unit || ''}` : '-',
+                },
+                {
+                  title: 'Catatan',
+                  dataIndex: 'notes',
+                  key: 'notes',
+                  render: (text) => text || '-',
+                  ellipsis: true,
+                },
+              ];
+
+              return (
+                <Table
+                  columns={materialColumns}
+                  dataSource={record.materials}
+                  pagination={false}
+                  rowKey="id"
+                  size="small"
+                  style={{ margin: '0 48px' }}
+                />
+              );
+            },
+            rowExpandable: (record) => record.materials && record.materials.length > 0,
+          } : undefined}
         />
       </Card>
       
@@ -330,13 +493,14 @@ const Suppliers = () => {
         open={modalVisible}
         onCancel={() => setModalVisible(false)}
         footer={null}
-        width={600}
+        width={900}
+        destroyOnHidden
       >
-        <SupplierForm
-          form={form}
+        <SupplierMaterialsForm
           initialValues={editingSupplier}
           onSubmit={handleSubmit}
           onCancel={() => setModalVisible(false)}
+          isEdit={!!editingSupplier}
         />
       </Modal>
     </div>

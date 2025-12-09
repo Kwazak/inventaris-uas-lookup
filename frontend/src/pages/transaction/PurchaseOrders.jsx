@@ -8,8 +8,6 @@ import {
   Modal, 
   Form, 
   Select, 
-  InputNumber, 
-  DatePicker,
   App,
   Popconfirm,
   Card,
@@ -20,24 +18,22 @@ import {
   Divider
 } from 'antd';
 import { 
-  PlusOutlined, 
-  EditOutlined, 
-  DeleteOutlined, 
-  SearchOutlined,
-  ExclamationCircleOutlined,
-  DownloadOutlined,
-  CheckOutlined,
-  CloseOutlined,
-  EyeOutlined,
-  ShoppingCartOutlined
-} from '@ant-design/icons';
-import { poService } from '../../api/po';
-import { supplierService } from '../../api/supplier';
-import { materialService } from '../../api/material';
-import { formatCurrency, formatDate, formatDateTime, getStatusColor, getStatusText } from '../../utils/helpers';
-import { validationRules } from '../../utils/validators';
+  Add as PlusOutlined, 
+  Edit as EditOutlined, 
+  Delete as DeleteOutlined, 
+  Search as SearchOutlined,
+  Error as ExclamationCircleOutlined,
+  Check as CheckOutlined,
+  Close as CloseOutlined,
+  Visibility as EyeOutlined,
+  // ShoppingCart as ShoppingCartOutlined // Temporarily disabled
+} from '@mui/icons-material';
+import { purchaseOrderService as poService, supplierService, materialService } from '../../services';
+import { formatCurrency, formatDate, getStatusColor, getStatusText } from '../../utils/helpers';
 import FilterPanel from '../../components/ui/FilterPanel';
 import POForm from '../../components/forms/POForm';
+import ExportButton from '../../components/common/ExportButton';
+import { ActionTooltip } from '../../components/ui';
 import dayjs from 'dayjs';
 
 const { Search } = Input;
@@ -75,6 +71,7 @@ const PurchaseOrders = () => {
     fetchSuppliers();
     fetchMaterials();
     fetchStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pagination.current, pagination.pageSize, filters, searchText, activeTab]);
   
   const fetchPurchaseOrders = async () => {
@@ -96,12 +93,13 @@ const PurchaseOrders = () => {
       
       const response = await poService.getPurchaseOrders(params);
       
-      setPurchaseOrders(response.data);
+      setPurchaseOrders(response.data || []);
       setPagination(prev => ({
         ...prev,
-        total: response.meta.totalItems
+        total: response.meta?.totalItems || response.meta?.total || 0
       }));
     } catch (error) {
+      console.error('Error fetching purchase orders:', error);
       message.error('Gagal memuat data pesanan pembelian');
     } finally {
       setLoading(false);
@@ -111,18 +109,24 @@ const PurchaseOrders = () => {
   const fetchSuppliers = async () => {
     try {
       const response = await supplierService.getSuppliers({ limit: 1000 });
-      setSuppliers(response.data);
+      console.log('Fetched suppliers in PurchaseOrders:', response.data?.length || 0, response);
+      setSuppliers(response.data || []);
     } catch (error) {
+      console.error('Error fetching suppliers:', error);
       message.error('Gagal memuat data pemasok');
+      setSuppliers([]);
     }
   };
   
   const fetchMaterials = async () => {
     try {
       const response = await materialService.getMaterials({ limit: 1000 });
-      setMaterials(response.data);
+      console.log('Fetched materials in PurchaseOrders:', response.data?.length || 0, response);
+      setMaterials(response.data || []);
     } catch (error) {
+      console.error('Error fetching materials:', error);
       message.error('Gagal memuat data bahan baku');
+      setMaterials([]);
     }
   };
   
@@ -284,8 +288,34 @@ const PurchaseOrders = () => {
     },
     {
       title: 'Pemasok',
-      dataIndex: ['Supplier', 'name'],
+      dataIndex: ['supplier', 'name'],
       key: 'supplier',
+      render: (name) => name || '-',
+    },
+    {
+      title: 'Bahan Baku',
+      key: 'materials',
+      width: 200,
+      render: (_, record) => {
+        // Show materials from items if available
+        if (record.items && record.items.length > 0) {
+          const firstMaterial = record.items[0].material || {};
+          return (
+            <div>
+              <div>{firstMaterial.name || record.items[0].material_name || '-'}</div>
+              <div style={{ fontSize: '12px', color: '#8c8c8c' }}>
+                SKU: {firstMaterial.sku || record.items[0].material_sku || '-'}
+              </div>
+              {record.items.length > 1 && (
+                <div style={{ fontSize: '11px', color: '#1890ff', marginTop: 4 }}>
+                  +{record.items.length - 1} material lainnya
+                </div>
+              )}
+            </div>
+          );
+        }
+        return <span style={{ color: '#999' }}>-</span>;
+      },
     },
     {
       title: 'Tanggal Pesanan',
@@ -325,12 +355,14 @@ const PurchaseOrders = () => {
           
           {record.status === 'pending' && (
             <>
-              <Button 
-                type="primary" 
-                icon={<EditOutlined />} 
-                size="small"
-                onClick={() => handleEdit(record)}
-              />
+              <ActionTooltip title="Edit">
+                <Button 
+                  type="primary" 
+                  icon={<EditOutlined />} 
+                  size="small"
+                  onClick={() => handleEdit(record)}
+                />
+              </ActionTooltip>
               <Button 
                 type="primary" 
                 icon={<CheckOutlined />} 
@@ -356,7 +388,7 @@ const PurchaseOrders = () => {
             />
           )}
           
-          {(record.status === 'pending' || record.status === 'approved') && (
+          {(record.status === 'pending') && (
             <Popconfirm
               title="Apakah Anda yakin ingin menghapus pesanan pembelian ini?"
               onConfirm={() => handleDelete(record.id)}
@@ -378,13 +410,13 @@ const PurchaseOrders = () => {
   const detailColumns = [
     {
       title: 'Bahan Baku',
-      dataIndex: ['RawMaterial', 'name'],
+      dataIndex: ['material', 'name'],
       key: 'material',
       render: (material, record) => (
         <div>
           <div>{material}</div>
           <div style={{ fontSize: '12px', color: '#8c8c8c' }}>
-            SKU: {record.RawMaterial?.sku}
+            SKU: {record.material?.sku}
           </div>
         </div>
       ),
@@ -397,7 +429,7 @@ const PurchaseOrders = () => {
         <div>
           <div>{value}</div>
           <div style={{ fontSize: '12px', color: '#8c8c8c' }}>
-            {record.RawMaterial?.unit}
+            {record.material?.unit}
           </div>
         </div>
       ),
@@ -406,13 +438,13 @@ const PurchaseOrders = () => {
       title: 'Harga',
       dataIndex: 'price',
       key: 'price',
-      render: (value) => formatCurrency(value),
+      render: (value) => formatCurrency(value || 0),
     },
     {
       title: 'Subtotal',
       dataIndex: 'subtotal',
       key: 'subtotal',
-      render: (value) => formatCurrency(value),
+      render: (value) => formatCurrency(value || 0),
     },
   ];
   
@@ -421,7 +453,7 @@ const PurchaseOrders = () => {
       <Row gutter={16} style={{ marginBottom: 16 }}>
         <Col span={6}>
           <Card>
-            <Statistic title="Total PO" value={stats.total} prefix={<ShoppingCartOutlined />} />
+            <Statistic title="Total PO" value={stats.total} />
           </Card>
         </Col>
         <Col span={6}>
@@ -453,6 +485,42 @@ const PurchaseOrders = () => {
             />
           </Space>
           <Space>
+            <ExportButton
+              data={purchaseOrders.map(po => {
+                const materials = po.items && po.items.length > 0
+                  ? po.items.map(item => item.material?.name || item.material_name).filter(Boolean).join(', ')
+                  : '-';
+                const skus = po.items && po.items.length > 0
+                  ? po.items.map(item => item.material?.sku || item.material_sku).filter(Boolean).join(', ')
+                  : '-';
+                
+                return {
+                  po_number: po.po_number || '-',
+                  supplier_name: po.supplier?.name || '-',
+                  material_names: materials,
+                  material_skus: skus,
+                  order_date: formatDate(po.order_date),
+                  expected_date: po.expected_delivery_date ? formatDate(po.expected_delivery_date) : '-',
+                  total_amount: po.total || 0,
+                  status: getStatusText(po.status),
+                  notes: po.notes || '-'
+                };
+              })}
+              filename="purchase_orders"
+              title="Purchase Orders"
+              columns={[
+                { key: 'po_number', header: 'PO Number' },
+                { key: 'supplier_name', header: 'Supplier' },
+                { key: 'material_names', header: 'Materials' },
+                { key: 'material_skus', header: 'SKU' },
+                { key: 'order_date', header: 'Order Date' },
+                { key: 'expected_date', header: 'Expected Date' },
+                { key: 'total_amount', header: 'Total Amount' },
+                { key: 'status', header: 'Status' },
+                { key: 'notes', header: 'Notes' }
+              ]}
+              disabled={loading || purchaseOrders.length === 0}
+            />
             <Button 
               type="primary" 
               icon={<PlusOutlined />} 
@@ -517,7 +585,7 @@ const PurchaseOrders = () => {
         open={modalVisible}
         onCancel={() => setModalVisible(false)}
         footer={null}
-        width={800}
+        width={1100}
       >
         <POForm
           form={form}
@@ -545,7 +613,7 @@ const PurchaseOrders = () => {
             <Row gutter={16}>
               <Col span={12}>
                 <p><strong>No. PO:</strong> {selectedPO.po_number}</p>
-                <p><strong>Pemasok:</strong> {selectedPO.Supplier?.name}</p>
+                <p><strong>Pemasok:</strong> {selectedPO.supplier?.name}</p>
                 <p><strong>Tanggal Pesanan:</strong> {formatDate(selectedPO.order_date)}</p>
               </Col>
               <Col span={12}>

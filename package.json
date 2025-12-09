@@ -1,25 +1,46 @@
 {
-  "name": "factory-inventory-sync-checker",
-  "version": "1.0.0",
-  "description": "Synchronization checker for backend and frontend",
-  "main": "sync-checker.js",
+  "name": "factory-inventory-monorepo",
+  "version": "2.0.0",
+  "description": "Multi-factory inventory system with separate backends",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "check": "node sync-checker.js",
-    "check:verbose": "node sync-checker.js --verbose",
-    "watch": "nodemon sync-checker.js"
+    "dev:f1": "npm run dev --workspace=@pros/factory1-backend",
+    "dev:f2": "npm run dev --workspace=@pros/factory2-backend",
+    "dev:all": "concurrently \"npm run dev:f1\" \"npm run dev:f2\"",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "dev:full": "concurrently \"npm run dev:f1\" \"npm run dev:f2\" \"npm run dev:frontend\"",
+    "start:f1": "npm start --workspace=@pros/factory1-backend",
+    "start:f2": "npm start --workspace=@pros/factory2-backend",
+    "start:all": "powershell -ExecutionPolicy Bypass -File ./scripts/start-all-servers.ps1",
+    "stop:all": "powershell -ExecutionPolicy Bypass -File ./scripts/stop-all-servers.ps1",
+    "test:f1": "npm test --workspace=@pros/factory1-backend",
+    "test:f2": "npm test --workspace=@pros/factory2-backend",
+    "test:all": "npm run test:f1 && npm run test:f2",
+    "install:all": "npm install && npm install --workspaces",
+    "build:shared": "npm run build --workspace=shared-models && npm run build --workspace=shared-utils",
+    "clean": "rimraf node_modules apps/*/node_modules packages/*/node_modules"
   },
   "keywords": [
-    "sync",
-    "checker",
-    "backend",
-    "frontend"
+    "factory",
+    "inventory",
+    "monorepo",
+    "multi-tenant"
   ],
   "author": "Factory Inventory Team",
   "license": "MIT",
   "devDependencies": {
     "axios": "^1.12.2",
     "chalk": "^4.1.2",
+    "concurrently": "^8.2.2",
     "mysql2": "^3.15.2",
-    "nodemon": "^3.1.10"
+    "nodemon": "^3.1.10",
+    "rimraf": "^5.0.10"
+  },
+  "dependencies": {
+    "xlsx": "^0.18.5"
   }
 }

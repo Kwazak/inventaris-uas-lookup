@@ -1,9 +1,9 @@
 import React from 'react';
 import { Card, Statistic, Row, Col } from 'antd';
 import { 
-  ArrowUpOutlined, 
-  ArrowDownOutlined 
-} from '@ant-design/icons';
+  ArrowUpward as ArrowUpOutlined, 
+  ArrowDownward as ArrowDownOutlined 
+} from '@mui/icons-material';
 
 /**
  * Enhanced Statistics Card Component

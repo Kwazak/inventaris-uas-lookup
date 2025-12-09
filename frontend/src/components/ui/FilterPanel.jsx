@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card, Form, Row, Col, Select, Input, Button, Space } from 'antd';
-import { SearchOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Search as SearchOutlined, Refresh as ReloadOutlined } from '@mui/icons-material';
 
 const { Option } = Select;
 

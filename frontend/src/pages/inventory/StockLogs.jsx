@@ -6,18 +6,16 @@ import {
   Tag, 
   DatePicker, 
   Space, 
-  Button,
-  Row,
-  Col
+  Button
 } from 'antd';
 import { 
-  ReloadOutlined,
-  DownloadOutlined
-} from '@ant-design/icons';
-import { stockService } from '../../api/stock';
-import { formatDateTime, getStatusColor, getStatusText, getStockMovementTypeText, getItemTypeText, exportToCSV } from '../../utils/helpers';
-import debounce from 'lodash/debounce';
+  Refresh as ReloadOutlined,
+  Close as ClearOutlined
+} from '@mui/icons-material';
+import { stockService } from '../../services';
+import { getStockMovementTypeText, getItemTypeText, exportToCSV } from '../../utils/helpers';
 import dayjs from 'dayjs';
+import ExportButton from '../../components/common/ExportButton';
 
 const { Option } = Select;
 const { RangePicker } = DatePicker;
@@ -31,10 +29,13 @@ const StockLogs = () => {
     total: 0
   });
   const [filters, setFilters] = useState({});
+  const [sorter, setSorter] = useState({});
+  const [dateRange, setDateRange] = useState(null);
   
   useEffect(() => {
     fetchStockLogs();
-  }, [pagination.current, pagination.pageSize, filters]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pagination.current, pagination.pageSize, filters, sorter]);
   
   const fetchStockLogs = async () => {
     try {
@@ -45,22 +46,41 @@ const StockLogs = () => {
         ...filters
       };
       
+      // Add sorting parameters
+      if (sorter && sorter.field) {
+        params.sortBy = sorter.field;
+        params.sortOrder = sorter.order; // Ant Design akan mengirim 'ascend' atau 'descend'
+      }
+      
+      console.log('Fetching with params:', params);
+      
       const response = await stockService.getStockLogs(params);
       
-      setStockLogs(response.data);
+      setStockLogs(response.data || []);
       setPagination(prev => ({
         ...prev,
-        total: response.meta.totalItems
+        total: response.meta?.totalItems || response.meta?.total || 0
       }));
     } catch (error) {
       console.error('Error fetching stock logs:', error);
+      setStockLogs([]);
     } finally {
       setLoading(false);
     }
   };
   
-  const handleTableChange = (newPagination) => {
+  const handleTableChange = (newPagination, filterData, sorterData) => {
+    console.log('handleTableChange called:', { pagination: newPagination, sorter: sorterData });
+    
+    // Update pagination
     setPagination(newPagination);
+    
+    // Update sorter if it changed
+    if (sorterData && sorterData.field) {
+      setSorter(sorterData);
+    } else {
+      setSorter({});
+    }
   };
   
   const handleFilterChange = (key, value) => {
@@ -77,30 +97,63 @@ const StockLogs = () => {
   };
   
   const handleDateRangeChange = (dates) => {
+    setDateRange(dates);
     if (dates && dates.length === 2) {
-      handleFilterChange('start_date', dates[0].format('YYYY-MM-DD'));
-      handleFilterChange('end_date', dates[1].format('YYYY-MM-DD'));
+      setFilters(prev => ({
+        ...prev,
+        start_date: dates[0].format('YYYY-MM-DD'),
+        end_date: dates[1].format('YYYY-MM-DD')
+      }));
+      setPagination(prev => ({ ...prev, current: 1 }));
     } else {
-      const newFilters = { ...filters };
-      delete newFilters.start_date;
-      delete newFilters.end_date;
-      setFilters(newFilters);
+      setFilters(prev => {
+        const newFilters = { ...prev };
+        delete newFilters.start_date;
+        delete newFilters.end_date;
+        return newFilters;
+      });
       setPagination(prev => ({ ...prev, current: 1 }));
     }
   };
+
+  const handleResetFilters = () => {
+    setFilters({});
+    setDateRange(null);
+    setSorter({});
+    setPagination(prev => ({ ...prev, current: 1 }));
+  };
   
+  // eslint-disable-next-line no-unused-vars
   const handleExport = () => {
-    const exportData = stockLogs.map(log => ({
-      'Tanggal': formatDateTime(log.created_at),
-      'Tipe Item': getItemTypeText(log.item_type),
-      'Item': log.item ? log.item.name : '-',
-      'SKU': log.item ? log.item.sku : '-',
-      'Tipe Pergerakan': getStockMovementTypeText(log.movement_type),
-      'Jumlah': log.quantity,
-      'Referensi': log.reference_type ? `${log.reference_type}-${log.reference_id}` : '-',
-      'Catatan': log.notes || '-',
-      'Pengguna': log.creator ? log.creator.full_name : '-'
-    }));
+    const refTypeLabels = {
+      'purchase_order': 'PO',
+      'WO': 'WO',
+      'work_order': 'WO',
+      'sales_order': 'SO',
+      'qc_inspection': 'QC',
+      'QC': 'QC',
+      'inter_factory_transfer': 'Transfer',
+      'transfer_in': 'Transfer In',
+      'adjustment': 'ADJ'
+    };
+    
+    const exportData = stockLogs.map(log => {
+      const label = refTypeLabels[log.reference_type] || log.reference_type || '';
+      const refNumber = log.reference_number || log.reference_id || '';
+      
+      return {
+        'Tanggal': dayjs(log.created_at).format('DD/MM/YYYY'),
+        'Jam': dayjs(log.created_at).format('HH:mm'),
+        'Tipe Item': getItemTypeText(log.item_type),
+        'Item': log.item ? log.item.name : '-',
+        'SKU': log.item ? log.item.sku : '-',
+        'Tipe Pergerakan': getStockMovementTypeText(log.movement_type),
+        'Jumlah': log.quantity,
+        'Referensi': label ? `${label}${refNumber ? `-${refNumber}` : ''}` : '-',
+        'Catatan': log.notes || '-',
+        'Pengguna': log.creator ? log.creator.full_name : '-'
+      };
+    });
     
     exportToCSV(exportData, `stock_logs_${dayjs().format('YYYY-MM-DD')}`);
   };
@@ -109,14 +162,23 @@ const StockLogs = () => {
     {
       title: 'Tanggal',
       dataIndex: 'created_at',
-      key: 'created_at',
-      render: (value) => formatDateTime(value),
+      key: 'date',
+      width: 110,
+      render: (value) => dayjs(value).format('DD/MM/YYYY'),
       sorter: true,
+    },
+    {
+      title: 'Jam',
+      dataIndex: 'created_at',
+      key: 'time',
+      width: 80,
+      render: (value) => dayjs(value).format('HH:mm'),
     },
     {
       title: 'Tipe Item',
       dataIndex: 'item_type',
       key: 'item_type',
+      sorter: true,
       render: (value) => (
         <Tag color={value === 'material' ? 'blue' : 'green'}>
           {getItemTypeText(value)}
@@ -142,6 +204,7 @@ const StockLogs = () => {
       title: 'Tipe Pergerakan',
       dataIndex: 'movement_type',
       key: 'movement_type',
+      sorter: true,
       render: (value) => {
         const color = value === 'in' ? 'green' : value === 'out' ? 'red' : 'orange';
         return (
@@ -161,7 +224,28 @@ const StockLogs = () => {
       key: 'reference',
       render: (_, record) => {
         if (!record.reference_type) return '-';
-        return `${record.reference_type}-${record.reference_id}`;
+        
+        // Map reference_type to readable label
+        const refTypeLabels = {
+          'purchase_order': 'PO',
+          'WO': 'WO',
+          'work_order': 'WO',
+          'sales_order': 'SO',
+          'qc_inspection': 'QC',
+          'QC': 'QC',
+          'inter_factory_transfer': 'Transfer',
+          'transfer_in': 'Transfer In',
+          'adjustment': 'ADJ'
+        };
+        
+        const label = refTypeLabels[record.reference_type] || record.reference_type;
+        const refNumber = record.reference_number || record.reference_id || '';
+        
+        return (
+          <Tag color="blue">
+            {label}{refNumber ? `-${refNumber}` : ''}
+          </Tag>
+        );
       },
     },
     {
@@ -187,6 +271,7 @@ const StockLogs = () => {
               placeholder="Tipe Item"
               style={{ width: 150 }}
               allowClear
+              value={filters.item_type}
               onChange={(value) => handleFilterChange('item_type', value)}
             >
               <Option value="material">Bahan Baku</Option>
@@ -197,6 +282,7 @@ const StockLogs = () => {
               placeholder="Tipe Pergerakan"
               style={{ width: 150 }}
               allowClear
+              value={filters.movement_type}
               onChange={(value) => handleFilterChange('movement_type', value)}
             >
               <Option value="in">Masuk</Option>
@@ -206,20 +292,28 @@ const StockLogs = () => {
             
             <Select
               placeholder="Referensi"
-              style={{ width: 150 }}
+              style={{ width: 180 }}
               allowClear
+              value={filters.reference_type}
               onChange={(value) => handleFilterChange('reference_type', value)}
             >
-              <Option value="PO">PO</Option>
-              <Option value="WO">WO</Option>
-              <Option value="SO">SO</Option>
-              <Option value="ADJUSTMENT">Penyesuaian</Option>
+              <Option value="WO">Work Order</Option>
+              <Option value="QC">QC</Option>
+              <Option value="inter_factory_transfer">Transfer Antar Pabrik</Option>
             </Select>
             
             <RangePicker
               placeholder={['Tanggal Mulai', 'Tanggal Selesai']}
+              value={dateRange}
               onChange={handleDateRangeChange}
             />
+            
+            <Button 
+              icon={<ClearOutlined />} 
+              onClick={handleResetFilters}
+            >
+              Reset Filter
+            </Button>
           </Space>
           
           <Space>
@@ -229,12 +323,51 @@ const StockLogs = () => {
             >
               Refresh
             </Button>
-            <Button 
-              icon={<DownloadOutlined />} 
-              onClick={handleExport}
-            >
-              Export
-            </Button>
+            <ExportButton
+              data={stockLogs.map(log => {
+                const refTypeLabels = {
+                  'purchase_order': 'PO',
+                  'WO': 'WO',
+                  'work_order': 'WO',
+                  'sales_order': 'SO',
+                  'qc_inspection': 'QC',
+                  'QC': 'QC',
+                  'inter_factory_transfer': 'Transfer',
+                  'transfer_in': 'Transfer In',
+                  'adjustment': 'ADJ'
+                };
+                const label = refTypeLabels[log.reference_type] || log.reference_type || '';
+                const refNumber = log.reference_number || log.reference_id || '';
+                
+                return {
+                  date: dayjs(log.created_at).format('DD/MM/YYYY'),
+                  time: dayjs(log.created_at).format('HH:mm'),
+                  item_type: getItemTypeText(log.item_type),
+                  item_name: log.item?.name || '-',
+                  sku: log.item?.sku || '-',
+                  movement_type: getStockMovementTypeText(log.movement_type),
+                  quantity: log.quantity,
+                  reference: label ? `${label}${refNumber ? `-${refNumber}` : ''}` : '-',
+                  notes: log.notes || '-',
+                  user: log.creator?.full_name || '-'
+                };
+              })}
+              filename="stock_logs"
+              title="Stock Logs"
+              columns={[
+                { key: 'date', header: 'Tanggal' },
+                { key: 'time', header: 'Jam' },
+                { key: 'item_type', header: 'Tipe Item' },
+                { key: 'item_name', header: 'Item' },
+                { key: 'sku', header: 'SKU' },
+                { key: 'movement_type', header: 'Tipe Pergerakan' },
+                { key: 'quantity', header: 'Jumlah' },
+                { key: 'reference', header: 'Referensi' },
+                { key: 'notes', header: 'Catatan' },
+                { key: 'user', header: 'Pengguna' }
+              ]}
+              disabled={loading || stockLogs.length === 0}
+            />
           </Space>
         </div>
         

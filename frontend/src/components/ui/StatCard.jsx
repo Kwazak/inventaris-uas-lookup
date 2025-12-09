@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card, Statistic } from 'antd';
-import { ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
+import { ArrowUpward as ArrowUpOutlined, ArrowDownward as ArrowDownOutlined } from '@mui/icons-material';
 
 const StatCard = ({ title, value, prefix, suffix, precision, valueStyle, trend }) => {
   return (
@@ -16,12 +16,12 @@ const StatCard = ({ title, value, prefix, suffix, precision, valueStyle, trend }
       {trend !== undefined && (
         <div style={{ marginTop: 8 }}>
           {trend > 0 ? (
-            <span style={{ color: '#3f8600' }}>
-              <ArrowUpOutlined /> {Math.abs(trend)}%
+            <span style={{ color: '#3f8600', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <ArrowUpOutlined style={{ fontSize: 16 }} /> {Math.abs(trend)}%
             </span>
           ) : (
-            <span style={{ color: '#cf1322' }}>
-              <ArrowDownOutlined /> {Math.abs(trend)}%
+            <span style={{ color: '#cf1322', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <ArrowDownOutlined style={{ fontSize: 16 }} /> {Math.abs(trend)}%
             </span>
           )}
           <span style={{ marginLeft: 8 }}>dari bulan lalu</span>

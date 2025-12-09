@@ -9,7 +9,6 @@ import {
   Form, 
   Select, 
   InputNumber, 
-  DatePicker,
   message,
   Popconfirm,
   Card,
@@ -17,28 +16,28 @@ import {
   Col,
   Statistic,
   Tabs,
-  Divider,
   Alert
 } from 'antd';
 import { 
-  PlusOutlined, 
-  EditOutlined, 
-  DeleteOutlined, 
-  SearchOutlined,
-  ExclamationCircleOutlined,
-  CheckOutlined,
-  CloseOutlined,
-  EyeOutlined,
-  PlayCircleOutlined,
-  ToolOutlined
-} from '@ant-design/icons';
-import { workOrderService } from '../../api/workOrder';
-import { productService } from '../../api/product';
-import { formatCurrency, formatDate, formatDateTime, getStatusColor, getStatusText } from '../../utils/helpers';
+  Add as PlusOutlined, 
+  Edit as EditOutlined, 
+  Delete as DeleteOutlined, 
+  Search as SearchOutlined,
+  Error as ExclamationCircleOutlined,
+  Check as CheckOutlined,
+  Close as CloseOutlined,
+  Visibility as EyeOutlined,
+  PlayCircle as PlayCircleOutlined,
+  Build as ToolOutlined
+} from '@mui/icons-material';
+import { workOrderService, productService } from '../../services';
+import { formatDate, formatDateTime, getStatusColor, getStatusText } from '../../utils/helpers';
 import { validationRules } from '../../utils/validators';
 import FilterPanel from '../../components/ui/FilterPanel';
 import WorkOrderForm from '../../components/forms/WorkOrderForm';
+import { ActionTooltip } from '../../components/ui';
 import dayjs from 'dayjs';
+import ExportButton from '../../components/common/ExportButton';
 
 const { Search } = Input;
 const { Option } = Select;
@@ -76,6 +75,7 @@ const WorkOrders = () => {
     fetchWorkOrders();
     fetchProducts();
     fetchStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pagination.current, pagination.pageSize, filters, searchText, activeTab]);
   
   const fetchWorkOrders = async () => {
@@ -97,12 +97,13 @@ const WorkOrders = () => {
       
       const response = await workOrderService.getWorkOrders(params);
       
-      setWorkOrders(response.data);
+      setWorkOrders(response.data || []);
       setPagination(prev => ({
         ...prev,
-        total: response.meta.totalItems
+        total: response.meta?.totalItems || response.meta?.total || 0
       }));
     } catch (error) {
+      console.error('Error fetching work orders:', error);
       message.error('Gagal memuat data pesanan produksi');
     } finally {
       setLoading(false);
@@ -172,7 +173,7 @@ const WorkOrders = () => {
   
   const handleView = async (record) => {
     try {
-      const response = await workOrderService.getWorkOrderById(record.id);
+      const response = await workOrderService.getById(record.id);
       setSelectedWO(response.data);
       setDetailModalVisible(true);
     } catch (error) {
@@ -182,7 +183,7 @@ const WorkOrders = () => {
   
   const handleDelete = async (id) => {
     try {
-      await workOrderService.deleteWorkOrder(id);
+      await workOrderService.delete(id);
       message.success('Pesanan produksi berhasil dihapus');
       fetchWorkOrders();
       fetchStats();
@@ -193,7 +194,7 @@ const WorkOrders = () => {
   
   const handleStart = async (id) => {
     try {
-      await workOrderService.startWorkOrder(id);
+      await workOrderService.updateStatus(id, 'in_progress');
       message.success('Pesanan produksi berhasil dimulai');
       fetchWorkOrders();
       fetchStats();
@@ -206,13 +207,16 @@ const WorkOrders = () => {
     setSelectedWO(record);
     setCompleteModalVisible(true);
     completeForm.setFieldsValue({
-      quantity_produced: record.quantity_planned
+      quantity_produced: record.quantity_to_produce
     });
   };
   
   const handleCompleteSubmit = async (values) => {
     try {
-      await workOrderService.completeWorkOrder(selectedWO.id, values);
+      await workOrderService.complete(selectedWO.id, {
+        quantity_produced: values.quantity_produced,
+        notes: values.notes
+      });
       message.success('Pesanan produksi berhasil diselesaikan');
       setCompleteModalVisible(false);
       fetchWorkOrders();
@@ -253,10 +257,10 @@ const WorkOrders = () => {
       };
       
       if (editingWO && editingWO.id) {
-        await workOrderService.updateWorkOrder(editingWO.id, formattedValues);
+        await workOrderService.update(editingWO.id, formattedValues);
         message.success('Pesanan produksi berhasil diperbarui');
       } else {
-        await workOrderService.createWorkOrder(formattedValues);
+        await workOrderService.create(formattedValues);
         message.success('Pesanan produksi berhasil ditambahkan');
       }
       
@@ -264,7 +268,9 @@ const WorkOrders = () => {
       fetchWorkOrders();
       fetchStats();
     } catch (error) {
-      message.error(editingWO && editingWO.id ? 'Gagal memperbarui pesanan produksi' : 'Gagal menambahkan pesanan produksi');
+      console.error('Error submitting work order:', error);
+      const errorMessage = error.response?.data?.message || (editingWO && editingWO.id ? 'Gagal memperbarui pesanan produksi' : 'Gagal menambahkan pesanan produksi');
+      message.error(errorMessage);
     }
   };
   
@@ -290,8 +296,8 @@ const WorkOrders = () => {
     },
     {
       title: 'Qty Rencana',
-      dataIndex: 'quantity_planned',
-      key: 'quantity_planned',
+      dataIndex: 'quantity_to_produce',
+      key: 'quantity_to_produce',
     },
     {
       title: 'Qty Dihasilkan',
@@ -328,12 +334,14 @@ const WorkOrders = () => {
           
           {record.status === 'pending' && (
             <>
-              <Button 
-                type="primary" 
-                icon={<EditOutlined />} 
-                size="small"
-                onClick={() => handleEdit(record)}
-              />
+              <ActionTooltip title="Edit">
+                <Button 
+                  type="primary" 
+                  icon={<EditOutlined />} 
+                  size="small"
+                  onClick={() => handleEdit(record)}
+                />
+              </ActionTooltip>
               <Button 
                 type="primary" 
                 icon={<ToolOutlined />} 
@@ -430,7 +438,7 @@ const WorkOrders = () => {
       <Row gutter={16} style={{ marginBottom: 16 }}>
         <Col span={6}>
           <Card>
-            <Statistic title="Total WO" value={stats.total} prefix={<ToolOutlined />} />
+            <Statistic title="Total WO" value={stats.total} />
           </Card>
         </Col>
         <Col span={6}>
@@ -462,6 +470,33 @@ const WorkOrders = () => {
             />
           </Space>
           <Space>
+            <ExportButton
+              data={workOrders.map(wo => ({
+                wo_no: wo.wo_no,
+                product_name: wo.product?.name || '-',
+                sku: wo.product?.sku || '-',
+                quantity: wo.quantity,
+                produced_qty: wo.produced_qty || 0,
+                status: getStatusText(wo.status),
+                start_date: formatDate(wo.start_date),
+                end_date: formatDate(wo.end_date),
+                notes: wo.notes || '-'
+              }))}
+              filename="work_orders"
+              title="Work Orders List"
+              columns={[
+                { key: 'wo_no', header: 'WO No' },
+                { key: 'product_name', header: 'Product' },
+                { key: 'sku', header: 'SKU' },
+                { key: 'quantity', header: 'Quantity' },
+                { key: 'produced_qty', header: 'Produced' },
+                { key: 'status', header: 'Status' },
+                { key: 'start_date', header: 'Start Date' },
+                { key: 'end_date', header: 'End Date' },
+                { key: 'notes', header: 'Notes' }
+              ]}
+              disabled={loading || workOrders.length === 0}
+            />
             <Button 
               type="primary" 
               icon={<PlusOutlined />} 
@@ -554,8 +589,17 @@ const WorkOrders = () => {
               <Col span={12}>
                 <p><strong>No. WO:</strong> {selectedWO.wo_number}</p>
                 <p><strong>Produk:</strong> {selectedWO.product?.name}</p>
-                <p><strong>Qty Rencana:</strong> {selectedWO.quantity_planned}</p>
+                <p><strong>Qty Rencana:</strong> {selectedWO.quantity_to_produce}</p>
                 <p><strong>Qty Dihasilkan:</strong> {selectedWO.quantity_produced}</p>
+                <p><strong>Prioritas:</strong> 
+                  <Tag color={
+                    selectedWO.priority === 'urgent' ? 'red' : 
+                    selectedWO.priority === 'high' ? 'orange' : 
+                    selectedWO.priority === 'medium' ? 'blue' : 'default'
+                  } style={{ marginLeft: 8 }}>
+                    {selectedWO.priority?.toUpperCase() || 'MEDIUM'}
+                  </Tag>
+                </p>
               </Col>
               <Col span={12}>
                 <p><strong>Status:</strong> 
@@ -564,8 +608,9 @@ const WorkOrders = () => {
                   </Tag>
                 </p>
                 <p><strong>Tanggal Mulai:</strong> {selectedWO.start_date ? formatDate(selectedWO.start_date) : '-'}</p>
-                <p><strong>Tanggal Selesai:</strong> {selectedWO.completion_date ? formatDate(selectedWO.completion_date) : '-'}</p>
-                <p><strong>Dibuat oleh:</strong> {selectedWO.creator?.full_name}</p>
+                <p><strong>Tanggal Selesai Aktual:</strong> {selectedWO.actual_end_date ? formatDateTime(selectedWO.actual_end_date) : '-'}</p>
+                <p><strong>Dibuat oleh:</strong> {selectedWO.creator?.full_name || selectedWO.created_by || '-'}</p>
+                <p><strong>Dibuat pada:</strong> {selectedWO.created_at ? formatDateTime(selectedWO.created_at) : '-'}</p>
               </Col>
             </Row>
             
@@ -593,7 +638,7 @@ const WorkOrders = () => {
         {selectedWO && (
           <div>
             <p><strong>Produk:</strong> {selectedWO.product?.name}</p>
-            <p><strong>Qty Rencana:</strong> {selectedWO.quantity_planned}</p>
+            <p><strong>Qty Rencana:</strong> {selectedWO.quantity_to_produce}</p>
             
             {bomRequirements.some(req => req.shortage > 0) && (
               <Alert
@@ -629,7 +674,7 @@ const WorkOrders = () => {
             onFinish={handleCompleteSubmit}
           >
             <p><strong>Produk:</strong> {selectedWO.product?.name}</p>
-            <p><strong>Qty Rencana:</strong> {selectedWO.quantity_planned}</p>
+            <p><strong>Qty Rencana:</strong> {selectedWO.quantity_to_produce}</p>
             
             <Form.Item
               name="quantity_produced"
@@ -639,7 +684,7 @@ const WorkOrders = () => {
                 validationRules.positiveInteger,
                 {
                   validator: (_, value) => {
-                    if (value > selectedWO.quantity_planned) {
+                    if (value > selectedWO.quantity_to_produce) {
                       return Promise.reject('Jumlah yang dihasilkan tidak boleh melebihi jumlah rencana');
                     }
                     return Promise.resolve();
@@ -650,7 +695,7 @@ const WorkOrders = () => {
               <InputNumber
                 style={{ width: '100%' }}
                 min={1}
-                max={selectedWO.quantity_planned}
+                max={selectedWO.quantity_to_produce}
               />
             </Form.Item>
             

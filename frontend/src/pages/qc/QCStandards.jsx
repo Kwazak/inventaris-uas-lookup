@@ -15,28 +15,33 @@ import {
   Select,
   InputNumber,
   Popconfirm,
-  Tooltip,
-  Switch
+  Switch,
+  Tooltip
 } from 'antd';
 import {
-  PlusOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  SearchOutlined,
-  FilterOutlined,
-  ReloadOutlined,
-  CheckCircleOutlined,
-  StopOutlined
-} from '@ant-design/icons';
+  Add as PlusOutlined,
+  Edit as EditOutlined,
+  Delete as DeleteOutlined,
+  Search as SearchOutlined,
+  FilterAlt as FilterOutlined,
+  Refresh as ReloadOutlined,
+  CheckCircle as CheckCircleOutlined,
+  Block as StopOutlined,
+  ArrowBack as ArrowLeftOutlined
+} from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
 import qcService from '../../services/qcService';
 import { materialService } from '../../services/materialService';
 import { productService } from '../../services/productService';
+import { ActionTooltip } from '../../components/ui';
+import ExportButton from '../../components/common/ExportButton';
 
 const { Search } = Input;
 const { Option } = Select;
 const { TextArea } = Input;
 
-const QCStandards = () => {
+const QCStandards = ({ itemType = 'all' }) => {
+  const navigate = useNavigate();
   const [standards, setStandards] = useState([]);
   const [materials, setMaterials] = useState([]);
   const [products, setProducts] = useState([]);
@@ -61,7 +66,8 @@ const QCStandards = () => {
     fetchStandards();
     fetchMaterials();
     fetchProducts();
-  }, [pagination.current, pagination.pageSize, filters, searchText]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pagination.current, pagination.pageSize, filters, searchText, itemType]);
 
   const fetchStandards = async () => {
     try {
@@ -74,6 +80,11 @@ const QCStandards = () => {
 
       if (searchText) {
         params.search = searchText;
+      }
+
+      // Filter by item_type if specified
+      if (itemType !== 'all') {
+        params.item_type = itemType;
       }
 
       const response = await qcService.getAllStandards(params);
@@ -232,12 +243,15 @@ const QCStandards = () => {
       key: 'item',
       width: 200,
       render: (_, record) => {
-        const item = record.material || record.product;
+        // Use item_name and item_sku from backend JOIN query
+        const itemName = record.item_name || record.item?.name || '-';
+        const itemSku = record.item_sku || record.item?.sku || '-';
+        
         return (
           <div>
-            <div><strong>{item?.name || '-'}</strong></div>
+            <div><strong>{itemName}</strong></div>
             <div style={{ fontSize: '12px', color: '#888' }}>
-              {item?.material_code || item?.product_code || '-'}
+              {itemSku}
             </div>
           </div>
         );
@@ -322,7 +336,7 @@ const QCStandards = () => {
       width: 120,
       render: (_, record) => (
         <Space size="small">
-          <Tooltip title="Edit">
+          <ActionTooltip title="Edit">
             <Button
               type="primary"
               ghost
@@ -330,7 +344,7 @@ const QCStandards = () => {
               icon={<EditOutlined />}
               onClick={() => handleEdit(record)}
             />
-          </Tooltip>
+          </ActionTooltip>
           <Tooltip title="Hapus">
             <Popconfirm
               title="Apakah Anda yakin ingin menghapus standar ini?"
@@ -351,14 +365,36 @@ const QCStandards = () => {
     }
   ];
 
+  // Dynamic title based on itemType
+  const getTitle = () => {
+    if (itemType === 'material') return 'Standar QC Bahan Baku';
+    if (itemType === 'product') return 'Standar QC Produk';
+    return 'Standar Quality Control';
+  };
+
+  const getDescription = () => {
+    if (itemType === 'material') return 'Kelola standar kualitas untuk bahan baku';
+    if (itemType === 'product') return 'Kelola standar kualitas untuk produk';
+    return 'Kelola standar kualitas untuk material dan produk';
+  };
+
   return (
     <div style={{ padding: '24px' }}>
       {/* Header */}
       <div style={{ marginBottom: '24px' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '8px' }}>
-          Standar Quality Control
-        </h1>
-        <p style={{ color: '#888' }}>Kelola standar kualitas untuk material dan produk</p>
+        <Space direction="vertical" size={8} style={{ width: '100%' }}>
+          <Button 
+            icon={<ArrowLeftOutlined />} 
+            onClick={() => navigate('/qc/quality-control')}
+            type="text"
+          >
+            Back to QC Dashboard
+          </Button>
+          <h1 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '8px' }}>
+            {getTitle()}
+          </h1>
+          <p style={{ color: '#888' }}>{getDescription()}</p>
+        </Space>
       </div>
 
       {/* Statistics Cards */}
@@ -451,14 +487,47 @@ const QCStandards = () => {
         </Row>
         <Row style={{ marginTop: '16px' }}>
           <Col span={24}>
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={handleCreate}
-              size="large"
-            >
-              Buat Standar Baru
-            </Button>
+            <Space>
+              <ExportButton
+                data={standards.map(std => ({
+                  code: std.code,
+                  item_type: std.item_type === 'material' ? 'Material' : std.item_type === 'semi_finished' ? 'Semi-Finished' : 'Finished Product',
+                  item_code: std.item_code,
+                  item_name: std.item_name,
+                  standard_name: std.standard_name,
+                  description: std.description || '-',
+                  min_value: std.min_value || '-',
+                  max_value: std.max_value || '-',
+                  tolerance: std.tolerance || '-',
+                  unit: std.unit || '-',
+                  is_active: std.is_active ? 'Active' : 'Inactive'
+                }))}
+                filename="qc_standards"
+                title="QC Standards"
+                columns={[
+                  { key: 'code', header: 'Code' },
+                  { key: 'item_type', header: 'Item Type' },
+                  { key: 'item_code', header: 'Item Code' },
+                  { key: 'item_name', header: 'Item Name' },
+                  { key: 'standard_name', header: 'Standard Name' },
+                  { key: 'description', header: 'Description' },
+                  { key: 'min_value', header: 'Min Value' },
+                  { key: 'max_value', header: 'Max Value' },
+                  { key: 'tolerance', header: 'Tolerance' },
+                  { key: 'unit', header: 'Unit' },
+                  { key: 'is_active', header: 'Status' }
+                ]}
+                disabled={loading || standards.length === 0}
+              />
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={handleCreate}
+                size="large"
+              >
+                Buat Standar Baru
+              </Button>
+            </Space>
           </Col>
         </Row>
       </Card>

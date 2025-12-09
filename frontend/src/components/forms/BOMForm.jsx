@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Form, Select, InputNumber, Button, Row, Col, Space, Alert, Card, Typography, message } from 'antd';
-import { PlusOutlined, MinusCircleOutlined } from '@ant-design/icons';
+import { Form, Select, InputNumber, Button, Row, Col, Space, Alert, Card, message } from 'antd';
+import { Add as PlusOutlined, RemoveCircle as MinusCircleOutlined } from '@mui/icons-material';
 import { validationRules } from '../../utils/validators';
 
 const { Option } = Select;
-const { Text } = Typography;
 
 const BOMForm = ({ 
   form, 
@@ -14,13 +13,21 @@ const BOMForm = ({
   onSubmit, 
   onCancel 
 }) => {
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [productCategory, setProductCategory] = useState('finished'); // 'finished' or 'semi_finished'
+  const [filteredProducts, setFilteredProducts] = useState([]);
   
   useEffect(() => {
     if (initialValues) {
       // For EDIT mode - convert single BOM to materials array format
-      setSelectedProduct(initialValues.product_id);
+      
+      // Determine category from selected product
+      const product = products.find(p => p.id === initialValues.product_id);
+      if (product) {
+        setProductCategory(product.product_type || 'finished');
+      }
+      
       form.setFieldsValue({
+        product_category: product?.product_type || 'finished',
         product_id: initialValues.product_id,
         materials: [{
           material_id: initialValues.material_id,
@@ -28,15 +35,33 @@ const BOMForm = ({
         }]
       });
     } else {
-      // For CREATE mode - initialize with one empty material
+      // For CREATE mode - initialize with one empty material and default category
       form.setFieldsValue({
+        product_category: 'finished',
         materials: [{ material_id: undefined, quantity: undefined }]
       });
+      setProductCategory('finished');
     }
-  }, [initialValues, form]);
+  }, [initialValues, form, products]);
   
+  // Filter products based on selected category
+  useEffect(() => {
+    const filtered = products.filter(p => {
+      const type = p.product_type || 'finished';
+      return type === productCategory;
+    });
+    setFilteredProducts(filtered);
+  }, [productCategory, products]);
+  
+  const handleProductCategoryChange = (category) => {
+    setProductCategory(category);
+    // Reset product selection when category changes
+    form.setFieldValue('product_id', undefined);
+  };
+  
+  // eslint-disable-next-line no-unused-vars
   const handleProductChange = (productId) => {
-    setSelectedProduct(productId);
+    // Product change handler - can be extended for additional logic
   };
   
   const handleSubmit = (values) => {
@@ -85,6 +110,7 @@ const BOMForm = ({
     return material ? `${material.name} (${material.sku})` : '';
   };
   
+  // eslint-disable-next-line no-unused-vars
   const getMaterialUnit = (materialId) => {
     const material = materials.find(m => m.id === materialId);
     return material ? material.unit : '';
@@ -96,7 +122,23 @@ const BOMForm = ({
       layout="vertical"
       onFinish={handleSubmit}
     >
-      {/* Product Selection - Only once */}
+      {/* Product Category Selection */}
+      <Form.Item
+        name="product_category"
+        label="Kategori Produk"
+        rules={[validationRules.required]}
+      >
+        <Select 
+          placeholder="Pilih kategori produk"
+          onChange={handleProductCategoryChange}
+          disabled={!!initialValues}
+        >
+          <Option value="finished">Produk Jadi (Finished Goods)</Option>
+          <Option value="semi_finished">Semi-Finished Goods</Option>
+        </Select>
+      </Form.Item>
+
+      {/* Product Selection - Filtered by category */}
       <Form.Item
         name="product_id"
         label="Produk"
@@ -106,8 +148,13 @@ const BOMForm = ({
           placeholder="Pilih produk" 
           onChange={handleProductChange}
           disabled={!!initialValues}
+          notFoundContent={
+            filteredProducts.length === 0 
+              ? `Tidak ada produk dalam kategori ${productCategory === 'finished' ? 'Produk Jadi' : 'Semi-Finished Goods'}` 
+              : null
+          }
         >
-          {products.map(product => (
+          {filteredProducts.map(product => (
             <Option key={product.id} value={product.id}>
               {product.name} ({product.sku})
             </Option>

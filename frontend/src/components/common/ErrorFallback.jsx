@@ -1,6 +1,6 @@
 import React from 'react';
 import { Result, Button } from 'antd';
-import { BugOutlined, ReloadOutlined, HomeOutlined } from '@ant-design/icons';
+import { BugReport as BugOutlined, Refresh as ReloadOutlined, Home as HomeOutlined } from '@mui/icons-material';
 import PropTypes from 'prop-types';
 
 /**

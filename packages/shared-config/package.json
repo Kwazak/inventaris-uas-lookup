@@ -1,0 +1,10 @@
+{
+  "name": "@pros/shared-config",
+  "version": "1.0.0",
+  "description": "Shared configuration for all factory backends",
+  "main": "index.js",
+  "private": true,
+  "dependencies": {
+    "dotenv": "^16.4.7"
+  }
+}

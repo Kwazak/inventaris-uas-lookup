@@ -1,0 +1,41 @@
+/**
+ * Header Component Styles
+ * Enhanced with offline indicator animations
+ */
+
+/* Offline indicator pulse animation */
+@keyframes pulse {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Smooth transitions for online/offline status */
+.header-status-tag {
+  transition: all 0.3s ease;
+}
+
+/* Additional header animations */
+@keyframes slideDown {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.header-enter {
+  animation: slideDown 0.3s ease-out;
+}

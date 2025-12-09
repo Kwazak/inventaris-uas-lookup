@@ -1,10 +1,10 @@
 import React from 'react';
 import { Card, Col, Row, Statistic } from 'antd';
 import {
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  CloseCircleOutlined
-} from '@ant-design/icons';
+  CheckCircle as CheckCircleOutlined,
+  AccessTime as ClockCircleOutlined,
+  Cancel as CloseCircleOutlined
+} from '@mui/icons-material';
 
 /**
  * InspectionStats Component

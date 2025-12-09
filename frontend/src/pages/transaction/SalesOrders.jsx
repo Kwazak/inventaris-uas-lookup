@@ -8,10 +8,7 @@ import {
   Modal, 
   Form, 
   Select, 
-  InputNumber, 
-  DatePicker,
   message,
-  Popconfirm,
   Card,
   Row,
   Col,
@@ -20,25 +17,21 @@ import {
   Divider
 } from 'antd';
 import { 
-  PlusOutlined, 
-  EditOutlined, 
-  DeleteOutlined, 
-  SearchOutlined,
-  ExclamationCircleOutlined,
-  DownloadOutlined,
-  CheckOutlined,
-  CloseOutlined,
-  EyeOutlined,
-  ShoppingCartOutlined,
-  TruckOutlined
-} from '@ant-design/icons';
-import { salesService } from '../../api/sales';
-import { customerService } from '../../api/customer';
-import { productService } from '../../api/product';
-import { formatCurrency, formatDate, formatDateTime, getStatusColor, getStatusText } from '../../utils/helpers';
-import { validationRules } from '../../utils/validators';
+  Add as PlusOutlined, 
+  Edit as EditOutlined, 
+  Search as SearchOutlined,
+  Check as CheckOutlined,
+  Close as CloseOutlined,
+  Visibility as EyeOutlined,
+  ShoppingCart as ShoppingCartOutlined,
+  LocalShipping as TruckOutlined
+} from '@mui/icons-material';
+import { salesOrderService as salesService, customerService, productService } from '../../services';
+import { formatCurrency, formatDate, getStatusColor, getStatusText } from '../../utils/helpers';
 import FilterPanel from '../../components/ui/FilterPanel';
 import SalesOrderForm from '../../components/forms/SalesOrderForm';
+import ExportButton from '../../components/common/ExportButton';
+import { ActionTooltip } from '../../components/ui';
 import dayjs from 'dayjs';
 
 const { Search } = Input;
@@ -75,6 +68,7 @@ const SalesOrders = () => {
     fetchCustomers();
     fetchProducts();
     fetchStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pagination.current, pagination.pageSize, filters, searchText, activeTab]);
   
   const fetchSalesOrders = async () => {
@@ -96,12 +90,13 @@ const SalesOrders = () => {
       
       const response = await salesService.getSalesOrders(params);
       
-      setSalesOrders(response.data);
+      setSalesOrders(response.data || []);
       setPagination(prev => ({
         ...prev,
-        total: response.meta.totalItems
+        total: response.meta?.totalItems || response.meta?.total || 0
       }));
     } catch (error) {
+      console.error('Error fetching sales orders:', error);
       message.error('Gagal memuat data pesanan penjualan');
     } finally {
       setLoading(false);
@@ -110,26 +105,34 @@ const SalesOrders = () => {
   
   const fetchCustomers = async () => {
     try {
-      const response = await customerService.getCustomers({ limit: 1000 });
-      setCustomers(response.data);
+      const response = await customerService.getCustomers({ limit: 1000 }) || { data: [] };
+      setCustomers(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
+      console.error('Error fetching customers:', error);
       message.error('Gagal memuat data pelanggan');
+      setCustomers([]);
     }
   };
   
   const fetchProducts = async () => {
     try {
-      const response = await productService.getProducts({ limit: 1000 });
-      setProducts(response.data);
+      // Only fetch finished products for sales orders
+      const response = await productService.getProducts({ 
+        limit: 1000,
+        type: 'finished'
+      }) || { data: [] };
+      setProducts(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
+      console.error('Error fetching products:', error);
       message.error('Gagal memuat data produk');
+      setProducts([]);
     }
   };
   
   const fetchStats = async () => {
     try {
       const response = await salesService.getSalesOrders({ limit: 1000 });
-      const data = response.data;
+      const data = response.data || [];
       
       setStats({
         total: data.length,
@@ -140,6 +143,13 @@ const SalesOrders = () => {
       });
     } catch (error) {
       console.error('Error fetching stats:', error);
+      setStats({
+        total: 0,
+        pending: 0,
+        confirmed: 0,
+        shipped: 0,
+        completed: 0
+      });
     }
   };
   
@@ -200,17 +210,6 @@ const SalesOrders = () => {
     }
   };
   
-  const handleDelete = async (id) => {
-    try {
-      await salesService.deleteSalesOrder(id);
-      message.success('Pesanan penjualan berhasil dihapus');
-      fetchSalesOrders();
-      fetchStats();
-    } catch (error) {
-      message.error('Gagal menghapus pesanan penjualan');
-    }
-  };
-  
   const handleConfirm = async (id) => {
     try {
       await salesService.confirmSalesOrder(id);
@@ -263,17 +262,20 @@ const SalesOrders = () => {
       };
       
       if (editingSO) {
-        await salesService.updateSalesOrder(editingSO.id, formattedValues);
-        message.success('Pesanan penjualan berhasil diperbarui');
+        const res = await salesService.updateSalesOrder(editingSO.id, formattedValues);
+        console.log('updateSalesOrder result', res);
+        message.success(res?.message || 'Pesanan penjualan berhasil diperbarui');
       } else {
-        await salesService.createSalesOrder(formattedValues);
-        message.success('Pesanan penjualan berhasil ditambahkan');
+        const res = await salesService.createSalesOrder(formattedValues);
+        console.log('createSalesOrder result', res);
+        message.success(res?.message || 'Pesanan penjualan berhasil ditambahkan');
       }
       
       setModalVisible(false);
       fetchSalesOrders();
       fetchStats();
     } catch (error) {
+      console.error('Error saving sales order:', error.response?.data || error);
       message.error(editingSO ? 'Gagal memperbarui pesanan penjualan' : 'Gagal menambahkan pesanan penjualan');
     }
   };
@@ -287,7 +289,7 @@ const SalesOrders = () => {
     },
     {
       title: 'Pelanggan',
-      dataIndex: ['Customer', 'name'],
+      dataIndex: 'customer_name',
       key: 'customer',
     },
     {
@@ -328,12 +330,14 @@ const SalesOrders = () => {
           
           {record.status === 'pending' && (
             <>
-              <Button 
-                type="primary" 
-                icon={<EditOutlined />} 
-                size="small"
-                onClick={() => handleEdit(record)}
-              />
+              <ActionTooltip title="Edit">
+                <Button 
+                  type="primary" 
+                  icon={<EditOutlined />} 
+                  size="small"
+                  onClick={() => handleEdit(record)}
+                />
+              </ActionTooltip>
               <Button 
                 type="primary" 
                 icon={<CheckOutlined />} 
@@ -367,21 +371,6 @@ const SalesOrders = () => {
               onClick={() => handleComplete(record.id)}
             />
           )}
-          
-          {(record.status === 'pending' || record.status === 'confirmed') && (
-            <Popconfirm
-              title="Apakah Anda yakin ingin menghapus pesanan penjualan ini?"
-              onConfirm={() => handleDelete(record.id)}
-              icon={<ExclamationCircleOutlined style={{ color: 'red' }} />}
-            >
-              <Button 
-                type="primary" 
-                danger 
-                icon={<DeleteOutlined />} 
-                size="small"
-              />
-            </Popconfirm>
-          )}
         </Space>
       ),
     },
@@ -390,13 +379,13 @@ const SalesOrders = () => {
   const detailColumns = [
     {
       title: 'Produk',
-      dataIndex: ['Product', 'name'],
+      dataIndex: 'product_name',
       key: 'product',
-      render: (product, record) => (
+      render: (product_name, record) => (
         <div>
-          <div>{product}</div>
+          <div>{product_name}</div>
           <div style={{ fontSize: '12px', color: '#8c8c8c' }}>
-            SKU: {record.Product?.sku}
+            SKU: {record.product_sku}
           </div>
         </div>
       ),
@@ -408,15 +397,14 @@ const SalesOrders = () => {
     },
     {
       title: 'Harga',
-      dataIndex: 'price',
+      dataIndex: 'unit_price',
       key: 'price',
       render: (value) => formatCurrency(value),
     },
     {
       title: 'Subtotal',
-      dataIndex: 'subtotal',
       key: 'subtotal',
-      render: (value) => formatCurrency(value),
+      render: (_, record) => formatCurrency(record.quantity * record.unit_price),
     },
   ];
   
@@ -457,6 +445,29 @@ const SalesOrders = () => {
             />
           </Space>
           <Space>
+            <ExportButton
+              data={salesOrders.map(so => ({
+                so_no: so.so_no,
+                customer_name: so.customer?.name || '-',
+                order_date: formatDate(so.order_date),
+                delivery_date: formatDate(so.delivery_date),
+                total_amount: formatCurrency(so.total_amount),
+                status: getStatusText(so.status),
+                notes: so.notes || '-'
+              }))}
+              filename="sales_orders"
+              title="Sales Orders"
+              columns={[
+                { key: 'so_no', header: 'SO Number' },
+                { key: 'customer_name', header: 'Customer' },
+                { key: 'order_date', header: 'Order Date' },
+                { key: 'delivery_date', header: 'Delivery Date' },
+                { key: 'total_amount', header: 'Total Amount' },
+                { key: 'status', header: 'Status' },
+                { key: 'notes', header: 'Notes' }
+              ]}
+              disabled={loading || salesOrders.length === 0}
+            />
             <Button 
               type="primary" 
               icon={<PlusOutlined />} 
@@ -491,7 +502,7 @@ const SalesOrders = () => {
           <Col xs={24} sm={12} md={8} lg={6}>
             <Form.Item name="customer_id" label="Pelanggan">
               <Select placeholder="Pilih pelanggan" allowClear>
-                {customers.map(customer => (
+                {Array.isArray(customers) && customers.map(customer => (
                   <Option key={customer.id} value={customer.id}>
                     {customer.name}
                   </Option>
@@ -549,7 +560,7 @@ const SalesOrders = () => {
             <Row gutter={16}>
               <Col span={12}>
                 <p><strong>No. SO:</strong> {selectedSO.so_number}</p>
-                <p><strong>Pelanggan:</strong> {selectedSO.Customer?.name}</p>
+                <p><strong>Pelanggan:</strong> {selectedSO.customer_name}</p>
                 <p><strong>Tanggal Pesanan:</strong> {formatDate(selectedSO.order_date)}</p>
               </Col>
               <Col span={12}>
@@ -578,7 +589,7 @@ const SalesOrders = () => {
               rowKey="id"
               pagination={false}
               summary={pageData => {
-                const total = pageData.reduce((sum, item) => sum + parseFloat(item.subtotal || 0), 0);
+                const total = pageData.reduce((sum, item) => sum + (parseFloat(item.quantity) * parseFloat(item.unit_price)), 0);
                 return (
                   <Table.Summary.Row>
                     <Table.Summary.Cell index={0} colSpan={3}>

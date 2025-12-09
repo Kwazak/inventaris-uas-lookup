@@ -99,7 +99,7 @@ export const supportsHaptic = () => false;
 // EXPORTS
 // ============================================
 
-export default {
+const mobileUtils = {
   // Hooks
   useResponsive,
   useDebounce,
@@ -113,6 +113,8 @@ export default {
   isTouchDevice,
   supportsHaptic
 };
+
+export default mobileUtils;
 
 /**
  * 📝 IMPLEMENTATION NOTES:

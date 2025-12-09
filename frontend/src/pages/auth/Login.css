@@ -6,16 +6,17 @@
   align-items: center;
   position: relative;
   overflow: hidden;
+  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
-/* Background with Gradient */
+/* Background with Modern Gradient */
 .login-background {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #2d2d2d 100%);
   z-index: 0;
 }
 
@@ -28,8 +29,8 @@
   right: 0;
   bottom: 0;
   background-image: 
-    radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
-    radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+    radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.03) 0%, transparent 50%);
   z-index: 1;
 }
 
@@ -40,7 +41,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(0, 0, 0, 0.2);
   z-index: 2;
 }
 
@@ -55,12 +56,13 @@
 
 /* Login Card */
 .login-card {
-  border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  border-radius: 20px;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.5);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   background: #ffffff;
-  padding: 40px;
+  padding: 48px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 .login-card .ant-card-body {
@@ -77,13 +79,13 @@
   display: inline-block;
   width: 80px;
   height: 80px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #000000 0%, #2d2d2d 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto;
-  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   animation: pulse 2s ease-in-out infinite;
 }
 
@@ -94,48 +96,55 @@
 @keyframes pulse {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   }
   50% {
     transform: scale(1.05);
-    box-shadow: 0 12px 32px rgba(102, 126, 234, 0.6);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
   }
 }
 
 /* Form Styling */
 .login-card .ant-form-item-label > label {
-  font-weight: 500;
-  color: #262626;
+  font-weight: 600;
+  color: #000000;
+  font-family: 'SF Pro Display', sans-serif;
+  font-size: 14px;
 }
 
 .login-card .ant-input-affix-wrapper,
 .login-card .ant-input {
-  border-radius: 8px;
-  padding: 10px 12px;
+  border-radius: 12px;
+  padding: 12px 16px;
+  border: 2px solid #e5e5e5;
+  font-family: 'SF Pro Text', sans-serif;
+  transition: all 0.3s ease;
 }
 
 .login-card .ant-input-affix-wrapper:focus,
 .login-card .ant-input-affix-wrapper-focused {
-  border-color: #667eea;
-  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+  border-color: #000000;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05);
 }
 
 /* Login Button */
 .login-button {
-  height: 48px;
+  height: 52px;
   font-size: 16px;
   font-weight: 600;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
   border: none;
-  box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   transition: all 0.3s ease;
+  font-family: 'SF Pro Rounded', sans-serif;
+  letter-spacing: 0.5px;
 }
 
 .login-button:hover,
 .login-button:focus {
-  background: linear-gradient(135deg, #5568d3 0%, #6a3f8f 100%);
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
   transform: translateY(-2px);
 }
 
@@ -177,17 +186,22 @@
 
 /* Checkbox Styling */
 .login-card .ant-checkbox-wrapper {
-  color: #595959;
+  color: #404040;
+  font-family: 'SF Pro Text', sans-serif;
 }
 
 .login-card .ant-checkbox-checked .ant-checkbox-inner {
-  background-color: #667eea;
-  border-color: #667eea;
+  background-color: #000000;
+  border-color: #000000;
+}
+
+.login-card .ant-checkbox-wrapper:hover .ant-checkbox-inner {
+  border-color: #000000;
 }
 
 /* Divider */
 .login-card .ant-divider {
-  border-color: #f0f0f0;
+  border-color: #e5e5e5;
 }
 
 /* Responsive Design */
@@ -222,29 +236,33 @@
 
 /* Loading State */
 .login-button.ant-btn-loading {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
   opacity: 0.8;
 }
 
 /* Input Focus Effects */
 .login-card .ant-input:focus,
 .login-card .ant-input-focused {
-  border-color: #667eea;
-  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+  border-color: #000000;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05);
+}
+
+.login-card .ant-input-affix-wrapper:hover {
+  border-color: #000000;
 }
 
 /* Copy Button Styling */
 .login-footer .ant-typography-copy {
-  color: #1890ff;
+  color: #000000;
 }
 
 .login-footer .ant-typography-copy:hover {
-  color: #40a9ff;
+  color: #2d2d2d;
 }
 
 /* Animation for card */
 .fade-in {
-  animation: fadeInUp 0.5s ease-out;
+  animation: fadeInUp 0.6s ease-out;
 }
 
 @keyframes fadeInUp {

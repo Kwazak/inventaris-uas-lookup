@@ -1,6 +1,6 @@
 import React from 'react';
 import { Typography, Space, Breadcrumb } from 'antd';
-import { HomeOutlined } from '@ant-design/icons';
+import { Home as HomeOutlined } from '@mui/icons-material';
 import { Link } from 'react-router-dom';
 
 const { Title } = Typography;

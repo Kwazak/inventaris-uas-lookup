@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Form, Select, InputNumber, DatePicker, Button, Row, Col, Space, Input } from 'antd';
 import { validationRules } from '../../utils/validators';
 
@@ -12,6 +12,40 @@ const WorkOrderForm = ({
   onSubmit, 
   onCancel 
 }) => {
+  const [productCategory, setProductCategory] = useState('finished');
+  const [filteredProducts, setFilteredProducts] = useState([]);
+  
+  useEffect(() => {
+    if (initialValues && initialValues.product_id) {
+      // Determine category from selected product
+      const product = products.find(p => p.id === initialValues.product_id);
+      if (product) {
+        const category = product.type || 'finished'; // Use 'type' instead of 'product_type'
+        setProductCategory(category);
+        form.setFieldValue('product_category', category);
+      }
+    } else {
+      // Default to finished goods for new WO
+      form.setFieldValue('product_category', 'finished');
+      setProductCategory('finished');
+    }
+  }, [initialValues, products, form]);
+  
+  // Filter products based on selected category
+  useEffect(() => {
+    const filtered = products.filter(p => {
+      const type = p.type || 'finished'; // Use 'type' instead of 'product_type'
+      return type === productCategory;
+    });
+    setFilteredProducts(filtered);
+  }, [productCategory, products]);
+  
+  const handleProductCategoryChange = (category) => {
+    setProductCategory(category);
+    // Reset product selection when category changes
+    form.setFieldValue('product_id', undefined);
+  };
+  
   const handleSubmit = (values) => {
     // 🔒 SECURITY: Remove restricted fields when editing
     if (initialValues) {
@@ -19,7 +53,7 @@ const WorkOrderForm = ({
       
       // If WO is in_progress or completed, also remove product and dates
       if (initialValues.status === 'in_progress' || initialValues.status === 'completed') {
-        const { product_id, quantity_planned, start_date, end_date, ...allowedValues } = editValues;
+        const { product_id, quantity_to_produce, start_date, end_date, ...allowedValues } = editValues;
         onSubmit(allowedValues);
       } else {
         onSubmit(editValues);
@@ -45,6 +79,25 @@ const WorkOrderForm = ({
       <Row gutter={16}>
         <Col xs={24}>
           <Form.Item
+            name="product_category"
+            label="Kategori Produk"
+            rules={[validationRules.required]}
+          >
+            <Select 
+              placeholder="Pilih kategori produk"
+              onChange={handleProductCategoryChange}
+              disabled={initialValues && initialValues.status !== 'pending'}
+            >
+              <Option value="finished">Produk Jadi (Finished Goods)</Option>
+              <Option value="semi_finished">Semi-Finished Goods</Option>
+            </Select>
+          </Form.Item>
+        </Col>
+      </Row>
+      
+      <Row gutter={16}>
+        <Col xs={24}>
+          <Form.Item
             name="product_id"
             label="Produk"
             rules={[validationRules.required]}
@@ -52,8 +105,13 @@ const WorkOrderForm = ({
             <Select 
               placeholder="Pilih produk"
               disabled={initialValues && initialValues.status !== 'pending'}
+              notFoundContent={
+                filteredProducts.length === 0 
+                  ? `Tidak ada produk dalam kategori ${productCategory === 'finished' ? 'Produk Jadi' : 'Semi-Finished Goods'}` 
+                  : null
+              }
             >
-              {products.map(product => (
+              {filteredProducts.map(product => (
                 <Option key={product.id} value={product.id}>
                   {product.name} ({product.sku})
                 </Option>
@@ -71,7 +129,7 @@ const WorkOrderForm = ({
       <Row gutter={16}>
         <Col xs={24} sm={12}>
           <Form.Item
-            name="quantity_planned"
+            name="quantity_to_produce"
             label="Jumlah Rencana"
             rules={[validationRules.required, validationRules.positiveInteger]}
           >

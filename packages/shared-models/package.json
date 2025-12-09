@@ -1,0 +1,10 @@
+{
+  "name": "@pros/shared-models",
+  "version": "1.0.0",
+  "description": "Shared Sequelize models for all factory backends",
+  "main": "index.js",
+  "private": true,
+  "dependencies": {
+    "sequelize": "^6.37.5"
+  }
+}

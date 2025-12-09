@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Button } from 'antd';
-import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { Error as ExclamationCircleOutlined } from '@mui/icons-material';
 
 const ConfirmModal = ({ 
   visible, 

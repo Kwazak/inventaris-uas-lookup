@@ -7,37 +7,37 @@ import api from './api';
 // Get all QC standards with pagination and filters
 export const getAllStandards = async (params = {}) => {
   const response = await api.get('/qc/standards', { params });
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
 };
 
 // Get QC standard by ID
 export const getStandardById = async (id) => {
   const response = await api.get(`/qc/standards/${id}`);
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
 };
 
 // Get standards for specific item
 export const getStandardsByItem = async (itemType, itemId) => {
   const response = await api.get(`/qc/standards/${itemType}/${itemId}`);
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
 };
 
 // Create new QC standard
 export const createStandard = async (standardData) => {
   const response = await api.post('/qc/standards', standardData);
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
 };
 
 // Update QC standard
 export const updateStandard = async (id, standardData) => {
   const response = await api.put(`/qc/standards/${id}`, standardData);
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
 };
 
 // Delete QC standard
 export const deleteStandard = async (id) => {
   const response = await api.delete(`/qc/standards/${id}`);
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
 };
 
 /**
@@ -47,37 +47,43 @@ export const deleteStandard = async (id) => {
 // Get all QC inspections with pagination and filters
 export const getAllInspections = async (params = {}) => {
   const response = await api.get('/qc/inspections', { params });
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
 };
 
 // Get QC inspection by ID
 export const getInspectionById = async (id) => {
   const response = await api.get(`/qc/inspections/${id}`);
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
 };
 
 // Create new QC inspection
 export const createInspection = async (inspectionData) => {
   const response = await api.post('/qc/inspections', inspectionData);
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
 };
 
 // Update QC inspection
 export const updateInspection = async (id, inspectionData) => {
   const response = await api.put(`/qc/inspections/${id}`, inspectionData);
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
 };
 
 // Delete QC inspection
 export const deleteInspection = async (id) => {
   const response = await api.delete(`/qc/inspections/${id}`);
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
+};
+
+// Complete QC inspection (input quantity passed/failed and move to stock)
+export const completeInspection = async (id, completionData) => {
+  const response = await api.post(`/qc/inspections/${id}/complete`, completionData);
+  return response; // Axios interceptor already unwraps response.data
 };
 
 // Approve or reject QC inspection
 export const approveInspection = async (id, approvalData) => {
   const response = await api.patch(`/qc/inspections/${id}/approve`, approvalData);
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
 };
 
 /**
@@ -87,7 +93,41 @@ export const approveInspection = async (id, approvalData) => {
 // Get QC statistics
 export const getStatistics = async (params = {}) => {
   const response = await api.get('/qc/statistics', { params });
-  return response.data;
+  return response; // Axios interceptor already unwraps response.data
+};
+
+/**
+ * QC Defects API Service
+ */
+
+// Get all defects
+export const getAllDefects = async (params = {}) => {
+  const response = await api.get('/qc/defects', { params });
+  return response;
+};
+
+// Create defect return to F1
+export const createDefectReturn = async (defectId, returnData) => {
+  const response = await api.post(`/qc/defects/${defectId}/return-to-f1`, returnData);
+  return response;
+};
+
+// Get all defect returns
+export const getDefectReturns = async (params = {}) => {
+  const response = await api.get('/qc/defects/returns', { params });
+  return response;
+};
+
+// Approve defect return
+export const approveDefectReturn = async (returnId, approvalData) => {
+  const response = await api.post(`/qc/defects/returns/${returnId}/approve`, approvalData);
+  return response;
+};
+
+// Ship defect return (generate surat jalan)
+export const shipDefectReturn = async (returnId, shipmentData) => {
+  const response = await api.post(`/qc/defects/returns/${returnId}/ship`, shipmentData);
+  return response;
 };
 
 /**
@@ -150,9 +190,7 @@ export const formatInspectionNumber = (inspectionNumber) => {
 export const getReferenceTypeLabel = (referenceType) => {
   const labels = {
     work_order: 'Work Order',
-    purchase_order: 'Purchase Order',
-    stock: 'Stock',
-    other: 'Other'
+    purchase_order: 'Purchase Order'
   };
   return labels[referenceType] || referenceType;
 };
@@ -163,10 +201,21 @@ export const validateInspectionData = (data) => {
 
   if (!data.reference_type) {
     errors.reference_type = 'Tipe referensi harus dipilih';
+  } else if (!['work_order', 'purchase_order'].includes(data.reference_type)) {
+    errors.reference_type = 'Tipe referensi harus Work Order atau Purchase Order';
   }
 
   if (!data.item_type) {
     errors.item_type = 'Tipe item harus dipilih';
+  }
+
+  // Validasi item_type sesuai reference_type
+  if (data.reference_type === 'work_order' && data.item_type !== 'product') {
+    errors.item_type = 'Work Order hanya untuk Product';
+  }
+
+  if (data.reference_type === 'purchase_order' && data.item_type !== 'material') {
+    errors.item_type = 'Purchase Order hanya untuk Material';
   }
 
   if (!data.item_id) {
@@ -242,14 +291,23 @@ const qcService = {
   
   // Inspections
   getAllInspections,
+  getInspections: getAllInspections, // Alias for backward compatibility
   getInspectionById,
   createInspection,
   updateInspection,
   deleteInspection,
+  completeInspection,
   approveInspection,
   
   // Statistics
   getStatistics,
+  
+  // Defects
+  getAllDefects,
+  createDefectReturn,
+  getDefectReturns,
+  approveDefectReturn,
+  shipDefectReturn,
   
   // Helpers
   generateStandardCode,
